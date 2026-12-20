@@ -76,10 +76,10 @@ const modulesData: ModuleData[] = [
       "WhatsApp Business automated chatbot routing & nurture flows",
       "Real estate project launch funnels engineered for verified site visits",
       "Immigration & study visa intake funnels across international programs",
-      "CRM pipeline automation via Webhooks, Zapier, and Make",
+      "CRM pipeline automation via Webhooks and Zapier",
     ],
     deliverable: "An end-to-end automated lead capture, qualification, and sales CRM pipeline.",
-    tools: ["WhatsApp Cloud API", "Zapier", "Make.com", "HubSpot / Zoho CRM"],
+    tools: ["WhatsApp Cloud API", "Zapier", "HubSpot / Zoho CRM"],
   },
   {
     id: "political-war-room",
