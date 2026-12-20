@@ -111,6 +111,12 @@ export default function sitemap(): MetadataRoute.Sitemap {
       changeFrequency: "monthly",
       priority: 0.85,
     },
+    ...["/privacy-policy", "/terms", "/services/google-review-qr/privacy", "/services/google-review-qr/terms"].map((path) => ({
+      url: `${base}${path}`,
+      lastModified: now,
+      changeFrequency: "yearly" as const,
+      priority: 0.3,
+    })),
   ];
 
   // Specialized Acquisition & Practice Pages

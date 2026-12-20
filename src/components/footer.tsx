@@ -255,11 +255,23 @@ export default function Footer() {
         </nav>
 
         {/* Clean Bottom Bar */}
-        <div className="mt-6 sm:mt-8 flex flex-col gap-3 sm:gap-4 border-t border-white/[0.08] pt-5 sm:pt-8 text-[11px] sm:text-xs text-stone-500 sm:flex-row sm:items-center sm:justify-between">
-          <p>© {new Date().getFullYear()} CreateVerse. All rights reserved.</p>
-          <p className="hidden md:block">
-            Strictly Confidential · Data Protected Under Mutual Non-Disclosure
-          </p>
+        {/* Right padding keeps everything clear of the floating WhatsApp button and its tooltip */}
+        <div className="mt-6 sm:mt-8 flex flex-col gap-3 sm:gap-4 border-t border-white/[0.08] pt-5 sm:pt-8 pb-16 sm:pb-0 sm:pr-24 text-[11px] sm:text-xs text-stone-500 sm:flex-row sm:items-end sm:justify-between">
+          <div className="space-y-2.5">
+          <p>© {new Date().getFullYear()} {site.legalName}. All rights reserved.</p>
+          <nav aria-label="Legal" className="flex flex-wrap items-center gap-x-4 gap-y-2">
+            {[
+              { label: "Privacy Policy", href: "/privacy-policy" },
+              { label: "Terms of Use", href: "/terms" },
+              { label: "Review Service Privacy", href: "/services/google-review-qr/privacy" },
+              { label: "Review Service Terms", href: "/services/google-review-qr/terms" },
+            ].map((l) => (
+              <Link key={l.href} href={l.href} prefetch={true} className="text-stone-400 transition-colors hover:text-white">
+                {l.label}
+              </Link>
+            ))}
+          </nav>
+          </div>
           <button
             onClick={scrollToTop}
             className="inline-flex items-center gap-1 text-stone-400 hover:text-white transition-colors"
