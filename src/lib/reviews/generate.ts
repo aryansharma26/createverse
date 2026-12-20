@@ -6,6 +6,7 @@ import { FAMILY_OF, libraryReviews } from "./library";
 import { librarySets } from "@/lib/review-library";
 import { getCategory, keywordsFor } from "@/lib/categories";
 import { DEFAULT_PICK_QUESTION, hasReviewQr, isAllIndia, type ReviewBusiness } from "./types";
+import { pickDrafts } from "./pick";
 
 /*
  * Review suggestions, saved per business, star rating and language ("pools").
@@ -458,21 +459,18 @@ export async function suggestReviews(raw: ReviewBusiness, rating: number, langua
   if (typed) {
     const general = await findPool(b.id, rating, lang);
     const { reviews } = await writeDrafts(b, rating, lang, SHOWN + 2, new Set(general?.used ?? []), typed);
-    return pickShown(reviews.map((r) => render(b, r, place)));
+    return pickShown(reviews.map((r) => render(b, r, place)), rating, shownCity(b, place));
   }
   const pool = await poolFor(b, rating, lang, b.serviceList.includes(service) ? service : "");
-  return pickShown(pool.reviews.map((r) => render(b, r, place)));
+  return pickShown(pool.reviews.map((r) => render(b, r, place)), rating, shownCity(b, place));
 }
 
-/** A random SHOWN, preferring drafts that open differently so the four on screen don't look alike. */
-function pickShown(reviews: string[]): string[] {
-  const shuffled = [...reviews].sort(() => Math.random() - 0.5);
-  const opening = (r: string) => r.split(/\s+/).slice(0, 3).join(" ").toLowerCase();
-  const picked: string[] = [];
-  const seen = new Set<string>();
-  for (const r of shuffled) if (picked.length < SHOWN && !seen.has(opening(r))) (seen.add(opening(r)), picked.push(r));
-  for (const r of shuffled) if (picked.length < SHOWN && !picked.includes(r)) picked.push(r);
-  return picked;
+/** The city as it reads in drafts after render(): the client's own, or the customer's for an all-India client. */
+const shownCity = (b: Pick<ReviewBusiness, "city">, place: string) => (isAllIndia(b.city) ? place || "India" : b.city.trim());
+
+/** SHOWN drafts: one names the city for 4 and 5 stars when the pool has one (see pick.ts). */
+function pickShown(reviews: string[], rating: number, city: string): string[] {
+  return pickDrafts(reviews, SHOWN, rating, city);
 }
 
 /**

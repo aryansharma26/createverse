@@ -6,6 +6,7 @@ import { createPortal } from "react-dom";
 import { Star, Shuffle, Check, PenLine, X } from "lucide-react";
 import { poppins } from "@/lib/reviews/look";
 import { INDIAN_CITIES } from "@/lib/reviews/cities";
+import { pickDrafts } from "@/lib/reviews/pick";
 
 /*
  * The page a customer sees after scanning. One card, one question at a time:
@@ -57,22 +58,13 @@ interface Props {
   question?: string;
   /** All-India business: ask the customer's city first; drafts carry a {city} slot for it. */
   askPlace?: boolean;
+  /** What marks a draft that names the city in the saved pools: the client's city, or "{city}" for an all-India client */
+  city: string;
   /** Saved suggestions sent with the page, by language then star rating */
   pools: Record<string, Record<number, string[]>>;
 }
 
-/** Four drafts from a pool, preferring different openings. */
-function pickFour(pool: string[]): string[] {
-  const shuffled = [...pool].sort(() => Math.random() - 0.5);
-  const opening = (r: string) => r.split(/\s+/).slice(0, 3).join(" ").toLowerCase();
-  const out: string[] = [];
-  const seen = new Set<string>();
-  for (const r of shuffled) if (out.length < 4 && !seen.has(opening(r))) (seen.add(opening(r)), out.push(r));
-  for (const r of shuffled) if (out.length < 4 && !out.includes(r)) out.push(r);
-  return out;
-}
-
-export default function ReviewFlow({ slug, name, category, googleUrl, languages, services, question, askPlace, pools }: Props) {
+export default function ReviewFlow({ slug, name, category, googleUrl, languages, services, question, askPlace, city, pools }: Props) {
   const ask = question?.trim() || "What did you get done?";
   // All-India business: null until the customer answers "Which city are you from?"; "" = skipped.
   const [place, setPlace] = useState<string | null>(askPlace ? null : "");
@@ -116,7 +108,7 @@ export default function ReviewFlow({ slug, name, category, googleUrl, languages,
     const saved = svc ? undefined : pools[language]?.[r];
     if (saved && saved.length) {
       setLoading(false);
-      setSuggestions(pickFour(saved).map((t) => fillPlace(t, where)));
+      setSuggestions(pickDrafts(saved, 4, r, city).map((t) => fillPlace(t, where)));
       return;
     }
 

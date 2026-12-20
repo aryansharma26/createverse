@@ -6,7 +6,7 @@ import { getBusinessByOldSlug, getBusinessBySlug } from "@/lib/reviews/store";
 import type { ReviewBusiness } from "@/lib/reviews/types";
 import { googleReviewUrl, hasReviewQr, isAllIndia, isLive } from "@/lib/reviews/types";
 import { CARD, ROOT } from "@/lib/reviews/look";
-import { savedPools, servicesFor } from "@/lib/reviews/generate";
+import { KEEP_CITY, savedPools, servicesFor } from "@/lib/reviews/generate";
 import ReviewFlow from "./review-flow";
 
 export const dynamic = "force-dynamic";
@@ -69,7 +69,7 @@ export default async function ReviewPage({ params }: Props) {
           Admin preview: customers see “not active” until a payment is recorded and the client is live.
         </p>
       )}
-      <ReviewFlow slug={b.slug} name={b.name} category={b.tagline.trim()} googleUrl={googleReviewUrl(b)} languages={b.languages} services={services} question={b.pickQuestion} askPlace={isAllIndia(b.city)} pools={pools} />
+      <ReviewFlow slug={b.slug} name={b.name} category={b.tagline.trim()} googleUrl={googleReviewUrl(b)} languages={b.languages} services={services} question={b.pickQuestion} askPlace={isAllIndia(b.city)} city={isAllIndia(b.city) ? KEEP_CITY : b.city.trim()} pools={pools} />
     </div>
   );
 }
