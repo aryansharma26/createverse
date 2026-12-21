@@ -143,6 +143,13 @@ export default function WhatsAppWidget() {
             : "bg-accent shadow-[0_6px_20px_rgba(2,132,199,0.35)] hover:shadow-[0_12px_32px_rgba(2,132,199,0.5)]"
         }`}
       >
+        {/* Soft waves while closed, so it draws the eye (desktop only; see .contact-wave). */}
+        {!open && (
+          <>
+            <span aria-hidden className="contact-wave pointer-events-none absolute inset-0 hidden rounded-full bg-accent sm:block" />
+            <span aria-hidden className="contact-wave pointer-events-none absolute inset-0 hidden rounded-full bg-accent sm:block" style={{ animationDelay: "1.3s" }} />
+          </>
+        )}
         {/* The two icons sit on top of each other and swap with a turn: chat -> X and back. */}
         <MessageSquareText
           aria-hidden
