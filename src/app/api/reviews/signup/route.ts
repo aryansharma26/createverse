@@ -1,6 +1,8 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { createSignup, listActivePlans } from "@/lib/admin-data";
 import { businessType } from "@/lib/categories";
+import { sendLeadAlert } from "@/lib/whatsapp-alert";
+import { SERVICE_FORM } from "@/app/services/google-review-qr/plan-format";
 import { clientIp, overLimit } from "@/lib/rate-limit";
 import { CLIENT_OFFERINGS, servicesOfOffering, type ClientOffering } from "@/lib/reviews/types";
 
@@ -34,6 +36,22 @@ export async function POST(req: Request) {
   const offering: ClientOffering = picked?.offering ?? (asked && (!servicesOfOffering(asked).includes("posts") || sellsPosts) ? asked : "qr");
   const planId = picked?.id ?? "";
   const category = await businessType(str(b.category));
+
+  after(() =>
+    sendLeadAlert({
+      name: contactName,
+      phone,
+      service: `Sign-up for ${SERVICE_FORM[offering].signedUpFor}`,
+      details: [
+        ["Business", businessName],
+        ["Plan", picked?.name ?? "Not decided yet"],
+        ["Type", category],
+        ["City", str(b.city, 80)],
+        ["Email", str(b.email, 120)],
+        ["Message", str(b.message, 300)],
+      ],
+    })
+  );
 
   try {
     await createSignup({

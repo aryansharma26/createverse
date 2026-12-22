@@ -7,7 +7,7 @@ import { site } from "@/lib/site";
 import { services } from "@/lib/services";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { saveEnquiry } from "@/lib/admin-store";
-import { openWhatsApp, whatsappFormUrl } from "@/lib/whatsapp";
+import { autoAlert, openWhatsApp, whatsappFormUrl } from "@/lib/whatsapp";
 
 const SERVICE_ALIAS_MAP: Record<string, string> = {
   // Real Estate
@@ -338,14 +338,17 @@ export default function EnquiryModal() {
                   <CheckCircle2 className="h-7 w-7 sm:h-8 sm:w-8 text-accent" />
                 </div>
                 <h3 className="mt-3.5 sm:mt-4 font-display text-xl sm:text-2xl font-bold tracking-tight text-ink">
-                  One last step: press Send on WhatsApp
+                  {autoAlert ? "Enquiry received" : "One last step: press Send on WhatsApp"}
                 </h3>
                 <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm text-stone-600 font-normal leading-relaxed">
-                  Thank you, <span className="font-semibold text-ink">{name}</span>. Your details are already typed in the chat. Press Send there and our team will reply to you directly.
+                  Thank you, <span className="font-semibold text-ink">{name}</span>.{" "}
+                  {autoAlert
+                    ? "Our team has your details and will contact you soon."
+                    : "Your details are already typed in the chat. Press Send there and our team will reply to you directly."}
                 </p>
 
                 <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-2.5">
-                  <a
+                  {!autoAlert && <a
                     href={whatsappUrl}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -353,7 +356,7 @@ export default function EnquiryModal() {
                   >
                     <WhatsAppIcon className="h-4 w-4 text-white" />
                     Open WhatsApp
-                  </a>
+                  </a>}
                   <button
                     type="button"
                     onClick={handleReset}
@@ -545,8 +548,8 @@ export default function EnquiryModal() {
                       disabled={submitting}
                       className="pressable group flex w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-[0_8px_20px_rgba(2,132,199,0.25)] active:scale-[0.98] transition-all duration-150 hover:bg-accent-dim hover:shadow-[0_12px_28px_rgba(2,132,199,0.32)] cursor-pointer disabled:opacity-60"
                     >
-                      <WhatsAppIcon className="h-4 w-4 text-white" />
-                      <span>{submitting ? "Opening WhatsApp..." : "Send on WhatsApp"}</span>
+                      {!autoAlert && <WhatsAppIcon className="h-4 w-4 text-white" />}
+                      <span>{autoAlert ? (submitting ? "Sending..." : "Send enquiry") : submitting ? "Opening WhatsApp..." : "Send on WhatsApp"}</span>
                     </button>
 
                     {/* Confidentiality Notice */}

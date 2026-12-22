@@ -268,13 +268,14 @@ export function saveEnquiry(
   const updated = [newRecord, ...all];
   if (typeof window !== "undefined") {
     try {
-      localStorage.setItem(STORAGE_KEY_ENQUIRIES, JSON.stringify(updated));
+      // First, so the enquiry still reaches the team when the browser blocks storage.
       fetch("/api/enquiry", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newRecord),
         keepalive: true, // still sent when WhatsApp opens over the page
       }).catch((err) => console.warn("Could not send the enquiry to the server:", err));
+      localStorage.setItem(STORAGE_KEY_ENQUIRIES, JSON.stringify(updated));
     } catch (e) {
       console.error("Failed to save enquiry to storage", e);
     }

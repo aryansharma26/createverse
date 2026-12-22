@@ -1,5 +1,6 @@
-import { NextResponse } from "next/server";
+import { NextResponse, after } from "next/server";
 import { createEnquiry } from "@/lib/admin-data";
+import { sendLeadAlert } from "@/lib/whatsapp-alert";
 
 /** Public: the site's enquiry forms post here, and the admin's Enquiries page lists what was saved. */
 
@@ -16,6 +17,21 @@ export async function POST(request: Request) {
   if (!name) return NextResponse.json({ success: false, error: "Client name is required." }, { status: 400 });
   if (!phone) return NextResponse.json({ success: false, error: "Phone number / WhatsApp is required." }, { status: 400 });
 
+  // Sent after the reply, so the visitor never waits for it, and even if saving fails.
+  after(() =>
+    sendLeadAlert({
+      name,
+      phone,
+      service: str(body.service, 120) || "General Consultation",
+      details: [
+        ["Email", str(body.email, 120)],
+        ["Company", str(body.company, 120)],
+        ["Message", str(body.message, 400)],
+        ["Page", str(body.source, 200)],
+      ],
+    })
+  );
+
   try {
     await createEnquiry({
       name,
@@ -31,7 +47,7 @@ export async function POST(request: Request) {
       notes: "",
     });
   } catch (e) {
-    // Never blocks the visitor; the form's own copy and WhatsApp still reach the team.
+    // Never blocks the visitor; WhatsApp still reaches the team.
     console.error("[enquiry] Could not store an enquiry:", e instanceof Error ? e.message : e);
   }
   return NextResponse.json({ success: true }, { status: 201 });

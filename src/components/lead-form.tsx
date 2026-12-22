@@ -4,7 +4,7 @@ import { FormEvent, useState } from "react";
 import { CheckCircle2 } from "lucide-react";
 import { listedServices as services } from "@/lib/services";
 import { saveEnquiry } from "@/lib/admin-store";
-import { openWhatsApp, whatsappFormUrl } from "@/lib/whatsapp";
+import { autoAlert, openWhatsApp, whatsappFormUrl } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 
 const inputCls =
@@ -68,11 +68,13 @@ export default function LeadForm({
     return (
       <div className={`flex flex-col items-center text-center ${embedded ? "py-8" : "rounded-2xl sm:rounded-3xl border border-accent/30 bg-white p-6 sm:p-10 shadow-2xl"}`}>
         <CheckCircle2 className="h-10 w-10 text-accent" />
-        <h3 className="mt-4 font-display text-xl sm:text-2xl font-bold text-ink">One last step: press Send on WhatsApp.</h3>
+        <h3 className="mt-4 font-display text-xl sm:text-2xl font-bold text-ink">{autoAlert ? "Enquiry received." : "One last step: press Send on WhatsApp."}</h3>
         <p className="mt-2 max-w-sm text-xs sm:text-sm text-ink/75 font-normal">
-          Your details are already typed in the chat. Press Send there and our team will reply to you directly.
+          {autoAlert
+            ? "Thank you. Our team has your details and will contact you soon."
+            : "Your details are already typed in the chat. Press Send there and our team will reply to you directly."}
         </p>
-        <a
+        {!autoAlert && <a
           href={whatsappUrl}
           target="_blank"
           rel="noopener noreferrer"
@@ -80,7 +82,7 @@ export default function LeadForm({
         >
           <WhatsAppIcon className="h-4 w-4" />
           Open WhatsApp
-        </a>
+        </a>}
       </div>
     );
   }
@@ -121,8 +123,8 @@ export default function LeadForm({
         disabled={sending}
         className="group mt-5 sm:mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-6 py-3.5 sm:px-7 sm:py-4 text-xs sm:text-sm font-bold text-white transition-all duration-200 hover:bg-accent-dim hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/20 cursor-pointer disabled:opacity-60 shadow-md"
       >
-        <WhatsAppIcon className="h-4 w-4" />
-        {sending ? "Opening WhatsApp..." : "Send on WhatsApp"}
+        {!autoAlert && <WhatsAppIcon className="h-4 w-4" />}
+        {autoAlert ? (sending ? "Sending..." : "Send enquiry") : sending ? "Opening WhatsApp..." : "Send on WhatsApp"}
       </button>
       <p className="mt-3 sm:mt-4 text-center text-[11px] sm:text-xs text-ink/60 font-medium">
         Direct reply from our senior strategy team within 2 hours. Strictly confidential &amp; NDA protected.

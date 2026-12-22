@@ -2,7 +2,7 @@
 
 import { FormEvent, useState } from "react";
 import { Check, CheckCircle2 } from "lucide-react";
-import { openWhatsApp, whatsappFormUrl } from "@/lib/whatsapp";
+import { autoAlert, openWhatsApp, whatsappFormUrl } from "@/lib/whatsapp";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { SERVICE_FORM, inr, offeredServices, period, startPlan, type PublicPlan, type Service } from "./plan-format";
 import ServiceSwitch from "./service-switch";
@@ -88,14 +88,16 @@ export default function SignupForm({
     return (
       <div className="flex flex-col items-start p-8 sm:p-10">
         <CheckCircle2 className="h-10 w-10 text-[#0284C7]" />
-        <h3 className="mt-4 font-display text-3xl font-bold tracking-[-0.02em] text-[#102A43]">One last step: press Send on WhatsApp.</h3>
+        <h3 className="mt-4 font-display text-3xl font-bold tracking-[-0.02em] text-[#102A43]">{autoAlert ? "Form sent. We'll call you soon." : "One last step: press Send on WhatsApp."}</h3>
         <p className="mt-2 max-w-md text-[#102A43]/70">
-          Your details are already typed in the chat. Press Send there and we&apos;ll confirm your plan with you, usually the same working day. Once you&apos;ve paid, {form.after}.
+          {autoAlert
+            ? "We usually call back the same working day to confirm your plan."
+            : "Your details are already typed in the chat. Press Send there and we'll confirm your plan with you, usually the same working day."} Once you&apos;ve paid, {form.after}.
         </p>
-        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-bold text-white hover:bg-[#1EBE5D]">
+        {!autoAlert && <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-bold text-white hover:bg-[#1EBE5D]">
           <WhatsAppIcon className="h-4 w-4" />
           Open WhatsApp
-        </a>
+        </a>}
       </div>
     );
   }
@@ -194,8 +196,8 @@ export default function SignupForm({
         disabled={sending}
         className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0284C7] py-4 text-[15px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(2,132,199,0.7)] transition hover:bg-[#0369A1] disabled:opacity-60"
       >
-        <WhatsAppIcon className="h-4 w-4" />
-        {sending ? "Opening WhatsApp…" : "Send on WhatsApp"}
+        {!autoAlert && <WhatsAppIcon className="h-4 w-4" />}
+        {autoAlert ? (sending ? "Sending…" : "Send and get a call back") : sending ? "Opening WhatsApp…" : "Send on WhatsApp"}
       </button>
     </form>
   );

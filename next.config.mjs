@@ -4,6 +4,8 @@ const nextConfig = {
   trailingSlash: false,
   compress: true,
   poweredByHeader: false,
+  // Only "1" or "" reaches the browser, never the keys: tells the forms whether the server sends the WhatsApp alert.
+  env: { WHATSAPP_AUTO_ALERT: process.env.WHATSAPP_TOKEN && process.env.WHATSAPP_PHONE_NUMBER_ID ? "1" : "" },
   images: {
     formats: ["image/avif", "image/webp"],
     minimumCacheTTL: 2592000,
