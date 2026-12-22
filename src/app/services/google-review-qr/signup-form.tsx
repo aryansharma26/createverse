@@ -2,7 +2,8 @@
 
 import { FormEvent, useState } from "react";
 import { Check, CheckCircle2 } from "lucide-react";
-import { site } from "@/lib/site";
+import { openWhatsApp, whatsappFormUrl } from "@/lib/whatsapp";
+import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { SERVICE_FORM, inr, offeredServices, period, startPlan, type PublicPlan, type Service } from "./plan-format";
 import ServiceSwitch from "./service-switch";
 
@@ -30,17 +31,39 @@ export default function SignupForm({
   const [sending, setSending] = useState(false);
   const [error, setError] = useState("");
   const [done, setDone] = useState(false);
+  const [whatsapp, setWhatsapp] = useState("");
 
   async function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
-    setSending(true);
     setError("");
     const data = Object.fromEntries(new FormData(e.currentTarget).entries());
+    const answer = (key: string) => String(data[key] ?? "");
+    // The server checks this too, but WhatsApp has to open before its answer comes back.
+    if (answer("phone").replace(/\D/g, "").length < 10) {
+      setError("Please enter a valid phone number.");
+      return;
+    }
+    setSending(true);
+    const plan = plans.find((p) => p.id === planId);
+    const url = whatsappFormUrl(`Hi CreateVerse, I want to sign up for ${SERVICE_FORM[service].signedUpFor}.`, [
+      ["Plan", plan ? `${plan.name}, ${inr(plan.priceInr)} / ${period(plan.months)}` : "Not decided yet"],
+      ["Business", answer("businessName")],
+      ["Type", answer("category")],
+      ["City", answer("city")],
+      ["Name", answer("contactName")],
+      ["Phone", answer("phone")],
+      ["Email", answer("email")],
+      ["Google Maps", answer("mapsLink")],
+      ["Message", answer("message")],
+    ]);
+    setWhatsapp(url);
+    if (!answer("website")) openWhatsApp(url);
     try {
       const res = await fetch("/api/reviews/signup", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ ...data, offering: service, planId }),
+        keepalive: true, // still sent when WhatsApp opens over the page
       });
       const json = await res.json().catch(() => ({}));
       if (!res.ok) throw new Error(json.error || "Couldn't send the form. Try again, or message us on WhatsApp.");
@@ -53,7 +76,6 @@ export default function SignupForm({
   }
 
   const form = SERVICE_FORM[service];
-  const whatsapp = `${site.whatsappUrl.split("?")[0]}?text=${encodeURIComponent(`Hi CreateVerse, I just signed up for ${form.signedUpFor}.`)}`;
   // Every choice is offered even without a plan: that one is priced on the call.
   const services = offeredServices(plans);
   const shown = plans.filter((p) => p.offering === service);
@@ -66,12 +88,13 @@ export default function SignupForm({
     return (
       <div className="flex flex-col items-start p-8 sm:p-10">
         <CheckCircle2 className="h-10 w-10 text-[#0284C7]" />
-        <h3 className="mt-4 font-display text-3xl font-bold tracking-[-0.02em] text-[#102A43]">Form sent. We&apos;ll call you soon.</h3>
+        <h3 className="mt-4 font-display text-3xl font-bold tracking-[-0.02em] text-[#102A43]">One last step: press Send on WhatsApp.</h3>
         <p className="mt-2 max-w-md text-[#102A43]/70">
-          We usually call back the same working day to confirm your plan. Once you&apos;ve paid, {form.after}.
+          Your details are already typed in the chat. Press Send there and we&apos;ll confirm your plan with you, usually the same working day. Once you&apos;ve paid, {form.after}.
         </p>
-        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="mt-6 rounded-full bg-[#102A43] px-6 py-3 text-sm font-bold text-white hover:bg-[#1b3a57]">
-          Message us on WhatsApp
+        <a href={whatsapp} target="_blank" rel="noopener noreferrer" className="mt-6 inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-bold text-white hover:bg-[#1EBE5D]">
+          <WhatsAppIcon className="h-4 w-4" />
+          Open WhatsApp
         </a>
       </div>
     );
@@ -169,9 +192,10 @@ export default function SignupForm({
       <button
         type="submit"
         disabled={sending}
-        className="mt-6 w-full rounded-full bg-[#0284C7] py-4 text-[15px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(2,132,199,0.7)] transition hover:bg-[#0369A1] disabled:opacity-60"
+        className="mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#0284C7] py-4 text-[15px] font-bold text-white shadow-[0_10px_24px_-10px_rgba(2,132,199,0.7)] transition hover:bg-[#0369A1] disabled:opacity-60"
       >
-        {sending ? "Sending…" : "Send and get a call back"}
+        <WhatsAppIcon className="h-4 w-4" />
+        {sending ? "Opening WhatsApp…" : "Send on WhatsApp"}
       </button>
     </form>
   );

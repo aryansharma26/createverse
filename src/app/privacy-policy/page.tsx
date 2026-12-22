@@ -19,6 +19,7 @@ const sections: LegalSection[] = [
     heading: "Information you give us",
     body: [
       "Enquiry and contact forms: your name and phone or WhatsApp number, and, if you choose to add them, your email, company, the service you are interested in, your budget and your message.",
+      "When you submit a form, we save these details and also open WhatsApp with them typed into a message to us. That message is sent only if you press Send.",
       "Review QR and Google review service sign-up: your business name, your name, your phone number and the business category you select.",
       "Review pages that a business shares with its customers: the star rating you choose, the review draft and language, the service and city you pick, and whether you copied the review to post on Google. We do not ask for your name or contact details on these pages.",
       "Messages you send us by phone, WhatsApp, email or Instagram.",

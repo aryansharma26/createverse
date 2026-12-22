@@ -1,9 +1,11 @@
 "use client";
 
 import { FormEvent, useState } from "react";
-import { ArrowRight, CheckCircle2 } from "lucide-react";
+import { CheckCircle2 } from "lucide-react";
 import { listedServices as services } from "@/lib/services";
 import { saveEnquiry } from "@/lib/admin-store";
+import { openWhatsApp, whatsappFormUrl } from "@/lib/whatsapp";
+import { WhatsAppIcon } from "@/components/whatsapp-icon";
 
 const inputCls =
   "w-full rounded-xl border border-stone-200 bg-[#F8FAFC] px-3.5 py-2.5 sm:px-4 sm:py-3.5 text-base sm:text-sm text-ink placeholder:text-ink/40 outline-none transition-all duration-200 hover:border-stone-300 focus:border-accent focus:bg-white focus:ring-2 focus:ring-accent/15 font-medium";
@@ -19,6 +21,7 @@ export default function LeadForm({
 }) {
   const [submitted, setSubmitted] = useState(false);
   const [sending, setSending] = useState(false);
+  const [whatsappUrl, setWhatsappUrl] = useState("");
 
   function onSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -45,6 +48,16 @@ export default function LeadForm({
       console.error("Failed to save enquiry", err);
     }
 
+    const url = whatsappFormUrl("Hi CreateVerse, I have an enquiry from your website.", [
+      ["Name", name],
+      ["Phone", phone],
+      ["Email", email],
+      ["Service", services.find((s) => s.slug === interest)?.name ?? "General / Custom Growth Project"],
+      ["Message", message],
+    ]);
+    setWhatsappUrl(url);
+    openWhatsApp(url);
+
     setTimeout(() => {
       setSending(false);
       setSubmitted(true);
@@ -55,10 +68,19 @@ export default function LeadForm({
     return (
       <div className={`flex flex-col items-center text-center ${embedded ? "py-8" : "rounded-2xl sm:rounded-3xl border border-accent/30 bg-white p-6 sm:p-10 shadow-2xl"}`}>
         <CheckCircle2 className="h-10 w-10 text-accent" />
-        <h3 className="mt-4 font-display text-xl sm:text-2xl font-bold text-ink">Request received.</h3>
+        <h3 className="mt-4 font-display text-xl sm:text-2xl font-bold text-ink">One last step: press Send on WhatsApp.</h3>
         <p className="mt-2 max-w-sm text-xs sm:text-sm text-ink/75 font-normal">
-          Our senior directors will reach out shortly to review your requirements and schedule an intake call.
+          Your details are already typed in the chat. Press Send there and our team will reply to you directly.
         </p>
+        <a
+          href={whatsappUrl}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="pressable mt-5 inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-[#1EBE5D]"
+        >
+          <WhatsAppIcon className="h-4 w-4" />
+          Open WhatsApp
+        </a>
       </div>
     );
   }
@@ -99,8 +121,8 @@ export default function LeadForm({
         disabled={sending}
         className="group mt-5 sm:mt-6 inline-flex w-full items-center justify-center gap-2 rounded-full bg-accent px-6 py-3.5 sm:px-7 sm:py-4 text-xs sm:text-sm font-bold text-white transition-all duration-200 hover:bg-accent-dim hover:-translate-y-0.5 hover:shadow-lg hover:shadow-accent/20 cursor-pointer disabled:opacity-60 shadow-md"
       >
-        {sending ? "Submitting Inquiry..." : "Submit Growth Inquiry"}
-        <ArrowRight className="h-4 w-4 transition-transform group-hover:translate-x-1" />
+        <WhatsAppIcon className="h-4 w-4" />
+        {sending ? "Opening WhatsApp..." : "Send on WhatsApp"}
       </button>
       <p className="mt-3 sm:mt-4 text-center text-[11px] sm:text-xs text-ink/60 font-medium">
         Direct reply from our senior strategy team within 2 hours. Strictly confidential &amp; NDA protected.

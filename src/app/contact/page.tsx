@@ -43,7 +43,7 @@ export const metadata: Metadata = {
 const contactFaqs = [
   {
     q: "What happens after I submit the enquiry?",
-    a: "Our managing directors personally review your goals and market landscape, responding within 2 hours with initial observations and available slots for a strategic intake call.",
+    a: "WhatsApp opens with your details already typed in. Press Send there, and our managing directors personally review your goals and market landscape, responding within 2 hours with initial observations and available slots for a strategic intake call.",
   },
   {
     q: "What should I prepare for our first consultation?",

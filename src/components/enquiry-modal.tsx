@@ -7,6 +7,7 @@ import { site } from "@/lib/site";
 import { services } from "@/lib/services";
 import { WhatsAppIcon } from "@/components/whatsapp-icon";
 import { saveEnquiry } from "@/lib/admin-store";
+import { openWhatsApp, whatsappFormUrl } from "@/lib/whatsapp";
 
 const SERVICE_ALIAS_MAP: Record<string, string> = {
   // Real Estate
@@ -203,6 +204,7 @@ export default function EnquiryModal() {
   const [message, setMessage] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [whatsappUrl, setWhatsappUrl] = useState("");
 
   // Sync selectedService to state when opened without post-paint flash
   const [prevIsOpen, setPrevIsOpen] = useState(false);
@@ -262,9 +264,8 @@ export default function EnquiryModal() {
     if (!name.trim() || !phone.trim()) return;
 
     setSubmitting(true);
+    const resolvedService = service || "General Growth Consultation";
     try {
-      const resolvedService = service || "General Growth Consultation";
-
       saveEnquiry({
         name: name.trim(),
         phone: phone.trim(),
@@ -279,6 +280,17 @@ export default function EnquiryModal() {
     } catch (err) {
       console.error("Failed to save enquiry", err);
     }
+
+    const url = whatsappFormUrl("Hi CreateVerse, I have an enquiry from your website.", [
+      ["Name", name],
+      ["Phone", phone],
+      ["Email", email],
+      ["Company", company],
+      ["Service", resolvedService],
+      ["Message", message],
+    ]);
+    setWhatsappUrl(url);
+    openWhatsApp(url);
 
     setTimeout(() => {
       setSubmitting(false);
@@ -326,20 +338,28 @@ export default function EnquiryModal() {
                   <CheckCircle2 className="h-7 w-7 sm:h-8 sm:w-8 text-accent" />
                 </div>
                 <h3 className="mt-3.5 sm:mt-4 font-display text-xl sm:text-2xl font-bold tracking-tight text-ink">
-                  Mandate Received
+                  One last step: press Send on WhatsApp
                 </h3>
                 <p className="mx-auto mt-2 max-w-md text-xs sm:text-sm text-stone-600 font-normal leading-relaxed">
-                  Thank you, <span className="font-semibold text-ink">{name}</span>. Our practice lead for{" "}
-                  <span className="font-semibold text-accent">{service || "Growth Architecture"}</span> will review your scope and connect directly within 2 hours.
+                  Thank you, <span className="font-semibold text-ink">{name}</span>. Your details are already typed in the chat. Press Send there and our team will reply to you directly.
                 </p>
 
-                <div className="mt-5 sm:mt-6 flex items-center justify-center">
+                <div className="mt-5 sm:mt-6 flex flex-wrap items-center justify-center gap-2.5">
+                  <a
+                    href={whatsappUrl}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="inline-flex items-center gap-2 rounded-full bg-[#25D366] px-6 py-2.5 sm:py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-[#1EBE5D] active:scale-95 transition-all shadow-md"
+                  >
+                    <WhatsAppIcon className="h-4 w-4 text-white" />
+                    Open WhatsApp
+                  </a>
                   <button
                     type="button"
                     onClick={handleReset}
                     className="rounded-full bg-ink px-6 py-2.5 sm:px-7 sm:py-3 text-xs font-bold uppercase tracking-wider text-white hover:bg-accent active:scale-95 transition-all shadow-md cursor-pointer"
                   >
-                    Done &amp; Close Window
+                    Close
                   </button>
                 </div>
               </div>
@@ -525,8 +545,8 @@ export default function EnquiryModal() {
                       disabled={submitting}
                       className="pressable group flex w-full items-center justify-center gap-2 rounded-full bg-accent px-4 py-2.5 sm:py-3 text-xs sm:text-sm font-bold text-white shadow-[0_8px_20px_rgba(2,132,199,0.25)] active:scale-[0.98] transition-all duration-150 hover:bg-accent-dim hover:shadow-[0_12px_28px_rgba(2,132,199,0.32)] cursor-pointer disabled:opacity-60"
                     >
-                      <span>{submitting ? "Submitting..." : "Submit Growth Inquiry"}</span>
-                      <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:translate-x-1" />
+                      <WhatsAppIcon className="h-4 w-4 text-white" />
+                      <span>{submitting ? "Opening WhatsApp..." : "Send on WhatsApp"}</span>
                     </button>
 
                     {/* Confidentiality Notice */}

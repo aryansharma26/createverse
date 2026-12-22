@@ -273,6 +273,7 @@ export function saveEnquiry(
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify(newRecord),
+        keepalive: true, // still sent when WhatsApp opens over the page
       }).catch((err) => console.warn("Could not send the enquiry to the server:", err));
     } catch (e) {
       console.error("Failed to save enquiry to storage", e);
