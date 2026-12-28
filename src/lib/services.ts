@@ -359,12 +359,12 @@ export const services: Service[] = [
     shortName: "Web Development",
     tagline: "Fast, conversion-first websites that turn traffic into business.",
     description:
-      "Modern websites and landing pages engineered for speed, SEO and conversion — built with the same stack and standards as this site.",
+      "We design and build business websites, online stores and landing pages that load fast, show up on Google and turn visitors into calls and enquiries. See the websites we have built below.",
     icon: "Code2",
     priority: true,
     metaTitle: "Website Development Company in Karnal, Haryana",
     metaDescription:
-      "Website development company in Karnal, Haryana. Fast Next.js websites and landing pages built to convert ad traffic into calls and leads. Call +91 91746-91846.",
+      "Website development company in Karnal, Haryana. See live business websites, online stores and landing pages we have built, then get yours. Call +91 91746-91846.",
     category: "Technology",
     problem: {
       title: "A slow, generic website silently taxes every campaign.",
@@ -393,9 +393,59 @@ export const services: Service[] = [
     ],
     industries: ["Real estate", "Immigration", "Professional services", "Healthcare", "Education", "Startups & SMEs"],
     faqs: [
+      { q: "Can I see websites you have already made?", a: "Yes. The live websites are on this page and in our portfolio. They include a Company Secretary firm in Noida Extension, a mobile store in Karnal, a political campaign company, a property listing website and a furniture brand. Open any of them and use it yourself." },
+      { q: "How much does a website cost?", a: "It depends on what the website has to do: a few pages for a local business is a much smaller job than an online store with search, a cart and orders. Tell us what you need on a call or WhatsApp and we will give you a price for exactly that." },
+      { q: "Do you make websites for businesses outside Karnal?", a: "Yes. Our office is in Sector 35, Karnal, and the websites in our portfolio belong to businesses in Haryana, Delhi NCR and beyond." },
       { q: "What stack do you build with?", a: "Modern React/Next.js with Tailwind CSS — the same technology powering this website — plus headless CMS options where content teams need control." },
       { q: "Do you write the copy?", a: "Yes. Conversion-led copywriting is included; we iterate with your team for accuracy and brand voice." },
       { q: "Can you rebuild our existing site?", a: "Yes — we can migrate and redesign existing sites, preserving SEO equity with proper redirects and structure." },
+    ],
+  },
+  {
+    slug: "crm-erp-software-development",
+    name: "CRM & ERP Software Development",
+    shortName: "CRM & ERP Software",
+    tagline: "Software shaped around how your business already works.",
+    description:
+      "We build CRM, ERP, billing and management software for Indian businesses. It holds your enquiries, customers, jobs, invoices and payments in one place, and each person sees only their own work.",
+    icon: "Database",
+    priority: false,
+    metaTitle: "CRM & ERP Software Development Company in Karnal",
+    metaDescription:
+      "CRM and ERP software development company in Karnal, Haryana. See our real estate CRM and GST billing software, or get your own made. Call +91 91746-91846.",
+    category: "Technology",
+    problem: {
+      title: "Diaries, Excel sheets and WhatsApp chats lose money quietly.",
+      desc: "A lead nobody called back, a service visit nobody remembered, a payment nobody asked for. When the work lives in ten places, no one can see what was missed until the customer has gone.",
+    },
+    deliverables: [
+      "Lead and customer CRM with follow-ups",
+      "GST invoices, purchases and payments",
+      "Jobs, service visits and AMC contracts",
+      "Memberships, renewals and attendance",
+      "Separate logins for owner, office and field staff",
+      "WhatsApp reminders and daily to-do lists",
+      "Reports the owner can read in a minute",
+    ],
+    process: [
+      { title: "Learn how you work", desc: "We go through your registers, sheets and daily routine, and write down what the software must do." },
+      { title: "Show the screens", desc: "You see the screens with sample data and change them before the full build." },
+      { title: "Build and test", desc: "We build it, try every button with practice data, and bring in your existing customer list." },
+      { title: "Train and improve", desc: "Your team learns it on their own work, and we adjust what slows them down." },
+    ],
+    benefits: [
+      "Every enquiry has an owner and a next step",
+      "Dues, renewals and visits are listed before they are missed",
+      "Staff see their own work, the owner sees everything",
+      "Works on a phone and on a computer",
+    ],
+    industries: ["Real estate", "AC, RO and repair services", "Gyms", "Shops & traders", "Professional services", "Small manufacturers"],
+    faqs: [
+      { q: "What is the difference between a CRM and an ERP?", a: "A CRM looks after customers: enquiries, follow-ups and sales. An ERP runs the rest of the business as well, such as billing, purchases, stock, staff and accounts. Many businesses start with one part and add the others later." },
+      { q: "Can I see software you have already built?", a: "Yes. This page shows a CRM for builders and property brokers, and GST billing software. Ask us and we will show you either one working with practice data." },
+      { q: "Do you make CRM software for real estate?", a: "Yes. GharGharana CRM is made for builders and property brokers. It collects enquiries, shares them among salespeople by your rules and tracks each one until the booking." },
+      { q: "How much does CRM or ERP software cost?", a: "It depends on whether one of our ready products fits you or you need something made for you, and on how many people will use it. Tell us how you work today and we will give you a price for that." },
+      { q: "Can you move our data from Excel?", a: "Usually, yes. Send us a sample of the sheet and we will tell you what can be brought in and what needs cleaning first." },
     ],
   },
   {

@@ -12,6 +12,25 @@ export interface ServiceDiagnosis {
 }
 
 export function getServiceDiagnosis(slug: string, category: string): ServiceDiagnosis {
+  // 0. CRM & ERP software
+  if (slug === "crm-erp-software-development") {
+    return {
+      eyebrow: "Why it matters",
+      sectionTitle: "Where the Money Slips Away",
+      sectionDesc:
+        "Most businesses do not lack customers. They lack one place that shows who to call, what is due and who is doing it.",
+      problemResult: "Result: missed follow-ups, late payments and an owner who has to ask everyone.",
+      solutionBadge: "The CreateVerse way",
+      solutionTitle: "One system, made for your work",
+      solutionDesc:
+        "We start from how your team works today and build only what they need. Each morning the software shows who to call, which visits are due and which payments are pending.",
+      solutionResult: "Result: the day's work is on the screen, and nothing depends on memory.",
+      deliverablesIntro:
+        "Take one of our ready products, or have these parts put together for your business.",
+      playbookIntro: "From understanding your work to your team using the software.",
+    };
+  }
+
   // 1. Technology / Web Development
   if (slug === "web-development" || category === "Technology") {
     return {

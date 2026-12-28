@@ -15,7 +15,7 @@ interface ServiceHeroButtonsProps {
 export default function ServiceHeroButtons({ serviceName, signup }: ServiceHeroButtonsProps) {
   const { openEnquiry } = useEnquiry();
 
-  const whatsappUrl = `${site.whatsappUrl}&text=${encodeURIComponent(
+  const whatsappUrl = `https://wa.me/${site.phoneRaw.replace("+", "")}?text=${encodeURIComponent(
     `Hi CreateVerse, I would like to enquire about your ${serviceName} services.`
   )}`;
 

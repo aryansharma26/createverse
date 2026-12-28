@@ -1,6 +1,7 @@
 import { listedServices } from "@/lib/services";
 import { getAllLocationSlugs, getLocation, getLocationHref } from "@/lib/locations";
 import { site } from "@/lib/site";
+import { software, websites } from "@/lib/portfolio";
 
 export const dynamic = "force-static";
 
@@ -26,6 +27,14 @@ export function GET() {
 
 ${listedServices.map((s) => `- [${s.name}](${site.url}/services/${s.slug}): ${s.tagline}`).join("\n")}
 
+## Websites built by ${site.name}
+
+${websites.map((p) => `- [${p.name}](${p.url}): ${p.kind}. ${p.desc}`).join("\n")}
+
+## Software built by ${site.name}
+
+${software.map((p) => `- ${p.url ? `[${p.name}](${p.url})` : p.name}: ${p.kind}. ${p.desc}`).join("\n")}
+
 ## Cities
 
 ${getAllLocationSlugs()
@@ -36,6 +45,7 @@ ${getAllLocationSlugs()
 
 - [All services](${site.url}/services)
 - [Industries](${site.url}/industries): real estate, immigration and visa, political
+- [Portfolio](${site.url}/portfolio): websites and software we have built
 - [Clients](${site.url}/clients)
 - [Learn digital marketing](${site.url}/learn-digital-marketing)
 - [About](${site.url}/about)

@@ -2,6 +2,7 @@ import { site } from "@/lib/site";
 import { type Service } from "@/lib/services";
 import { type LocationData } from "@/lib/locations";
 import { politicalFaqs } from "@/lib/political-faqs";
+import { projectImage, software, websites, type Project } from "@/lib/portfolio";
 
 export const siteKeywords = [
   // Core Brand & National Positioning (All India)
@@ -237,7 +238,23 @@ export const serviceSeoKeywords: Record<string, string[]> = {
     "paid acquisition social media",
     "Meta ads agency Delhi NCR",
   ],
+  "crm-erp-software-development": [
+    "crm software company",
+    "crm software for real estate",
+    "erp software company in india",
+    "custom software development company in india",
+    "software company in karnal",
+    "gst billing software",
+    "amc management software",
+    "gym management software",
+  ],
   "web-development": [
+    "website development company in karnal",
+    "website developer in karnal",
+    "website designer in karnal",
+    "website designing company in karnal",
+    "website development company in india",
+    "website development company in delhi ncr",
     "web development agency India",
     "Next.js web development company",
     "conversion first website design",
@@ -582,6 +599,47 @@ export function getFaqJsonLd(faqs: { q: string; a: string }[], pageUrl: string) 
         text: faq.a,
       },
     })),
+  };
+}
+
+// 1c. Portfolio: the page, its breadcrumb and the list of projects
+const PORTFOLIO_URL = `${site.url}/portfolio`;
+const projectItem = (type: "WebSite" | "SoftwareApplication") => (p: Project) => ({
+  "@type": type,
+  name: p.name,
+  description: p.desc,
+  image: `${site.url}${projectImage(p)}`,
+  ...(p.url ? { url: p.url } : {}),
+  ...(type === "SoftwareApplication" ? { applicationCategory: "BusinessApplication", operatingSystem: "Web" } : {}),
+  creator: { "@id": `${site.url}/#organization` },
+});
+
+export function getPortfolioJsonLd() {
+  const items = [...websites.map(projectItem("WebSite")), ...software.map(projectItem("SoftwareApplication"))];
+  return {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "CollectionPage",
+        "@id": `${PORTFOLIO_URL}#page`,
+        url: PORTFOLIO_URL,
+        name: "Website & Software Portfolio",
+        isPartOf: { "@id": `${site.url}/#website` },
+        mainEntity: {
+          "@type": "ItemList",
+          numberOfItems: items.length,
+          itemListElement: items.map((item, i) => ({ "@type": "ListItem", position: i + 1, item })),
+        },
+      },
+      {
+        "@type": "BreadcrumbList",
+        "@id": `${PORTFOLIO_URL}#breadcrumb`,
+        itemListElement: [
+          { "@type": "ListItem", position: 1, name: "Home", item: site.url },
+          { "@type": "ListItem", position: 2, name: "Portfolio", item: PORTFOLIO_URL },
+        ],
+      },
+    ],
   };
 }
 

@@ -45,6 +45,11 @@ const servicesList = [
     shortName: "Web Development",
   },
   {
+    slug: "crm-erp-software-development",
+    name: "CRM & ERP Software Development",
+    shortName: "CRM & ERP Software",
+  },
+  {
     slug: "creative-services",
     name: "Creative & Brand Design",
     shortName: "Creative & Brand",

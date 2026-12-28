@@ -1,3 +1,5 @@
+import { software } from "@/lib/portfolio";
+
 export interface ServiceMetric {
   value: string;
   label: string;
@@ -40,6 +42,12 @@ export const SERVICE_METRICS_MAP: Record<string, ServiceMetric[]> = {
     { value: "3.2x", label: "Conversion Rate Lift", desc: "Frictionless form design & CRO-optimized layouts" },
     { value: "100%", label: "Mobile Responsive Fidelity", desc: "Pixel-perfect touch ergonomics on all screen sizes" },
     { value: "0ms", label: "Cumulative Layout Shift", desc: "Zero visual jumping or CLS penalties on Core Web Vitals" },
+  ],
+  "crm-erp-software-development": [
+    { value: String(software.length), label: "Products Already Built", desc: "A property CRM and GST billing software" },
+    { value: "1", label: "Place for Everything", desc: "Enquiries, customers, jobs, invoices and payments" },
+    { value: "Own", label: "Login for Each Person", desc: "Staff see their own work, the owner sees all of it" },
+    { value: "GST", label: "Ready Billing", desc: "CGST, SGST and IGST worked out on every invoice" },
   ],
   "lead-generation": [
     { value: "100%", label: "Verified Contact Handoff", desc: "Real phone numbers and email verification pre-checks" },

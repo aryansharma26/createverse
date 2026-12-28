@@ -105,7 +105,7 @@ export default function LeadForm({
         />
         <select name="interest" defaultValue="" required className={`${inputCls} cursor-pointer ${compact ? "" : "sm:col-span-2"}`} aria-label="Practice Area of Interest">
           <option value="" disabled className="bg-white text-ink/60">-- Select Practice Area --</option>
-          {services.filter((s) => s.priority).map((s) => (
+          {services.filter((s) => s.priority || s.category === "Technology").map((s) => (
             <option key={s.slug} value={s.slug} className="bg-white text-ink">{s.name}</option>
           ))}
           <option value="other" className="bg-white text-ink">General / Custom Growth Project</option>

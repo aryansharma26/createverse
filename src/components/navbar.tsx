@@ -66,7 +66,7 @@ export default function Navbar() {
         </Link>
 
         {/* Desktop Navigation Links */}
-        <nav className="hidden items-center gap-8 lg:gap-10 md:flex" aria-label="Primary navigation">
+        <nav className="hidden items-center gap-5 xl:gap-10 lg:flex" aria-label="Primary navigation">
           {site.nav.map((item) => {
             const active = pathname === item.href || pathname.startsWith(item.href + "/");
             return (
@@ -92,7 +92,7 @@ export default function Navbar() {
         </nav>
 
         {/* Right CTA: Enquire Now (Desktop Only) */}
-        <div className="hidden items-center gap-3 md:flex shrink-0">
+        <div className="hidden items-center gap-3 lg:flex shrink-0">
           <button
             onClick={() => openEnquiry()}
             className="pressable group inline-flex items-center gap-1.5 rounded-full bg-ink px-6 py-2.5 text-xs font-bold uppercase tracking-[0.18em] text-white shadow-sm transition-all duration-150 hover:-translate-y-0.5 hover:bg-accent hover:shadow-md hover:shadow-accent/20 cursor-pointer"
@@ -103,7 +103,7 @@ export default function Navbar() {
         </div>
 
         {/* Mobile Actions: Enquire Button + Menu Toggle */}
-        <div className="flex items-center gap-2 md:hidden">
+        <div className="flex items-center gap-2 lg:hidden">
           <button
             onClick={() => openEnquiry()}
             className="pressable rounded-full bg-ink px-3.5 py-1.5 text-[11px] font-bold uppercase tracking-[0.14em] text-white shadow-2xs active:bg-accent transition-colors duration-150 cursor-pointer"
@@ -123,7 +123,7 @@ export default function Navbar() {
 
       {/* Mobile Navigation Dropdown Card */}
       {mobileOpen && (
-        <div className="nav-menu-enter pointer-events-auto md:hidden mx-auto mt-2 max-w-full rounded-3xl border border-stone-200/90 bg-white p-3.5 shadow-xl">
+        <div className="nav-menu-enter pointer-events-auto lg:hidden mx-auto mt-2 max-w-full rounded-3xl border border-stone-200/90 bg-white p-3.5 shadow-xl">
           <nav className="flex flex-col space-y-1" aria-label="Mobile navigation">
             {site.nav.map((item) => {
               const active = pathname === item.href || pathname.startsWith(item.href + "/");

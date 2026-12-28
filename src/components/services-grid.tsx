@@ -14,6 +14,7 @@ import {
   PenLine,
   Plane,
   QrCode,
+  Database,
   Search,
   Share2,
   Target,
@@ -44,6 +45,7 @@ export const iconMap: Record<string, LucideIcon> = {
   Palette,
   Search,
   QrCode,
+  Database,
 };
 
 type CategoryFilter = "all" | Service["category"];

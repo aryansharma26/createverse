@@ -53,7 +53,7 @@ const practices: ServicePractice[] = [
     id: "web-development",
     name: "Web & Technology Clients",
     divisionBadge: "Conversion Web Engineering",
-    serviceSlug: "conversion-web-development",
+    serviceSlug: "web-development",
     icon: Code2,
     subtitle: "Sub-second Next.js web applications, custom acquisition funnels, and 24/7 campaign digital infrastructure.",
     rosterDescription: "Enterprise web platforms, client portals, and election war room tech architectures. Technical blueprints and design demos available on request.",

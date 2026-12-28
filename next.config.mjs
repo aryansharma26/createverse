@@ -56,11 +56,6 @@ const nextConfig = {
         permanent: true,
       },
       {
-        source: "/portfolio",
-        destination: "https://www.createverse.in/clients",
-        permanent: true,
-      },
-      {
         source: "/case-studies",
         destination: "https://www.createverse.in/clients",
         permanent: true,

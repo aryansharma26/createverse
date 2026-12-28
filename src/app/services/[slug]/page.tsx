@@ -26,6 +26,8 @@ import { PageArt, PageArtInline } from "@/components/page-art";
 import { caseStudies } from "@/components/case-studies";
 import { getServiceKeywords, getServiceJsonLd, isBroadMarketing } from "@/lib/seo";
 import { site } from "@/lib/site";
+import ProjectPanels from "@/components/showcase/panels";
+import { software, websites } from "@/lib/portfolio";
 import { getLocationHref } from "@/lib/locations";
 
 export function generateStaticParams() {
@@ -90,6 +92,9 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
   if (!service) notFound();
 
   const Icon = iconMap[service.icon];
+  // Mid-sentence name: small letters, except short forms such as CRM and ERP.
+  const isSoftware = service.slug === "crm-erp-software-development";
+  const plainName = (service.shortName ?? service.name).toLowerCase().replace(/\b(crm|erp)\b/g, (w) => w.toUpperCase());
   // "<X> Marketing" pages must not read as "marketing in Karnal": that is the homepage's query
   // ("digital marketing agency in Karnal"), and Google kept ranking these pages for it instead.
   const broadMarketing = isBroadMarketing(service.name);
@@ -201,6 +206,25 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           </div>
         </div>
       </section>
+
+      {service.slug === "web-development" && (
+        <ProjectPanels
+          id="websites"
+          title="Websites we have built"
+          description="The pages inside are the real ones. Press any of them to open the website."
+          projects={websites}
+          more={[{ href: "/portfolio", label: "Full portfolio" }]}
+        />
+      )}
+      {service.slug === "crm-erp-software-development" && (
+        <ProjectPanels
+          id="software"
+          title="Software we have built"
+          description="Use one of these as it is, or have one made for you. The pictures show practice data."
+          projects={software}
+          more={[{ href: "/portfolio", label: "Full portfolio" }]}
+        />
+      )}
 
       {/* 2. Problem Diagnosis vs Growth Architecture */}
       <section className="border-y border-stone-200 bg-white py-14 sm:py-20 lg:py-28">
@@ -324,7 +348,9 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
                 The 4-Phase Deployment Playbook
               </h2>
               <p className="mt-3 text-xs sm:text-base leading-relaxed text-ink/80 font-normal">
-                Structured ramp-up from market research to full multi-channel acquisition and compounding pipeline.
+                {isSoftware
+                  ? diagnosis.playbookIntro
+                  : "Structured ramp-up from market research to full multi-channel acquisition and compounding pipeline."}
               </p>
             </div>
           </Reveal>
@@ -338,9 +364,12 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
                       <span className="font-display text-xs font-bold uppercase tracking-widest text-accent">
                         {p.phase}
                       </span>
-                      <span className="text-[10px] font-semibold text-stone-500 bg-white border border-stone-200 px-2 py-0.5 rounded-full">
-                        {p.timeline}
-                      </span>
+                      {/* These day counts are for campaigns; software takes as long as its size needs. */}
+                      {!isSoftware && (
+                        <span className="text-[10px] font-semibold text-stone-500 bg-white border border-stone-200 px-2 py-0.5 rounded-full">
+                          {p.timeline}
+                        </span>
+                      )}
                     </div>
 
                     <h3 className="mt-3 font-display text-sm sm:text-base font-bold text-ink">
@@ -421,7 +450,9 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
                     Who This Is Built For
                   </h3>
                   <p className="mt-2 text-xs sm:text-sm text-stone-600 font-normal">
-                    Engineered specifically for high-ticket businesses where pipeline quality dictates revenue.
+                    {isSoftware
+                      ? "Businesses with enquiries, jobs, stock or members to keep track of every day."
+                      : "Engineered specifically for high-ticket businesses where pipeline quality dictates revenue."}
                   </p>
                   <div className="mt-5 flex flex-wrap gap-2">
                     {service.industries.map((ind) => (
@@ -434,7 +465,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
 
                 <div className="mt-6 pt-4 border-t border-stone-100 flex items-center gap-2 text-xs font-bold text-accent">
                   <Layers className="h-4 w-4" />
-                  <span>Tailored acquisition frameworks per vertical</span>
+                  <span>{isSoftware ? "Made around your own way of working" : "Tailored acquisition frameworks per vertical"}</span>
                 </div>
               </div>
             </Reveal>
@@ -442,7 +473,8 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
         </div>
       </section>
 
-      {/* 5. Air-Gapped Security, SLA & Governance Banner */}
+      {/* 5. Air-Gapped Security, SLA & Governance Banner (about ad accounts, so not on the software page) */}
+      {!isSoftware && (
       <section className="relative bg-[#090D15] py-14 sm:py-20 text-white">
         <div className="container-site">
           <Reveal>
@@ -479,6 +511,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
           </Reveal>
         </div>
       </section>
+      )}
 
       {/* 6. Local presence — the service, anchored to the Karnal office and Haryana service area */}
       <section className="bg-white py-14 sm:py-20 border-t border-stone-200">
@@ -491,7 +524,7 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
               {broadMarketing ? "Run from our Karnal office" : `${service.shortName ?? service.name} in Karnal, Haryana`}
             </h2>
             <p className="mt-4 text-sm sm:text-base leading-relaxed text-ink/80 font-normal">
-              Our {(service.shortName ?? service.name).toLowerCase()} team works from the CreateVerse office at Sector
+              Our {plainName} team works from the CreateVerse office at Sector
               35, Karnal — strategists, media buyers,
               designers and developers under one roof — so businesses in Karnal can meet us in person, and clients
               across Haryana, Punjab, Delhi NCR and the rest of India work with the same team over calls, WhatsApp and
@@ -499,9 +532,9 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
             </p>
             {!broadMarketing && (
               <p className="mt-3 text-sm sm:text-base leading-relaxed text-ink/80 font-normal">
-                Whether you are searching for a {(service.shortName ?? service.name).toLowerCase()} agency in Karnal or a
+                Whether you are searching for a {plainName} agency in Karnal or a
                 partner who can run it across multiple cities, you get the same thing: a clear plan, transparent
-                reporting, and work measured in enquiries and revenue — not likes.
+                reporting, and work measured in {isSoftware ? "time saved and money collected." : "enquiries and revenue — not likes."}
               </p>
             )}
             <div className="mt-6 flex flex-wrap gap-3">
@@ -560,7 +593,9 @@ export default async function ServicePage({ params }: { params: Promise<{ slug: 
               Straight Answers.
             </h2>
             <p className="mt-2 text-xs sm:text-sm text-stone-600 font-normal">
-              Common questions about our engagement terms, platform setups, and lead qualification guarantees.
+              {isSoftware
+                ? "What people ask before getting software made."
+                : "Common questions about our engagement terms, platform setups, and lead qualification guarantees."}
             </p>
           </Reveal>
           <Reveal delay={0.12} className="lg:col-span-8">

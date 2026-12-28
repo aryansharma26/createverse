@@ -20,6 +20,8 @@ export default function ServiceCta({ service, related }: ServiceCtaProps) {
     `Hi CreateVerse, I would like to enquire about your ${service.name} services.`
   );
 
+  const isSoftware = service.slug === "crm-erp-software-development";
+
   return (
     <section className="bg-paper py-16 sm:py-24 border-t border-stone-200">
       <div className="container-site">
@@ -35,7 +37,9 @@ export default function ServiceCta({ service, related }: ServiceCtaProps) {
             </h2>
 
             <p className="mt-3 text-xs sm:text-base leading-relaxed text-ink/80 font-normal">
-              Schedule a confidential consultation with our senior campaign team. We audit your target market, analyze acquisition funnels, and construct an execution roadmap engineered for real revenue.
+              {isSoftware
+                ? "Tell us how your business runs today. We will show you which of our products fits, or what we would make for you."
+                : "Schedule a confidential consultation with our senior campaign team. We audit your target market, analyze acquisition funnels, and construct an execution roadmap engineered for real revenue."}
             </p>
 
             <div className="mt-8 flex flex-wrap items-center justify-center gap-3">

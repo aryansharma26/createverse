@@ -598,6 +598,7 @@ export const serviceDrawings: Record<string, () => React.JSX.Element> = {
   "social-media-paid-ads": SocialPaidAdsArt,
   "paid-social": PaidSocialArt,
   "web-development": WebDevArt,
+  "crm-erp-software-development": CalendarArt,
   "social-media-marketing": SocialMarketingArt,
   "social-media-optimization": ProfileArt,
   "content-marketing": ContentArt,
