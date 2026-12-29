@@ -132,10 +132,17 @@
   .phone, .flip .phone { left: 50%; right: auto; bottom: auto; top: 0; width: min(54vw, 250px); height: 100%; border-width: 7px; border-radius: 32px; transform: translate3d(-50%, calc((1 - var(--e)) * 40vh), 0) rotate(calc((0.5 - var(--p)) * 5deg * var(--side, 1))); }
   .phonePage { height: 100%; aspect-ratio: auto; border-radius: 24px; }
   .map { display: none; }
-  .softMedia, .flip .softMedia { height: auto; bottom: auto; top: 62%; left: 4vw; width: 150vw; transform: translate3d(calc(clamp(0, (var(--p) - 0.5) * 2.2, 1) * -58vw), -50%, 0); }
-  /* the screen starts nearly built and its pieces travel less, so they never cover the words */
+  .softMedia, .flip .softMedia { height: auto; bottom: auto; top: 62%; left: 4vw; width: 150vw; transform: translate3d(calc(clamp(0, (var(--p) - 0.66) * 3.2, 1) * -58vw), -50%, 0); }
   .soft .words { z-index: 5; }
-  .piece { --q: clamp(0, (var(--p) + 0.36 - var(--delay)) * 3.2, 1); --r: calc(0.45 * (1 - var(--q)) * (1 - var(--q)) * (1 - var(--q))); }
+  .screen { background: rgb(255 255 255 / 0.1); }
+  /* the same flight as on a computer, but every piece comes up from below so none crosses the words */
+  .piece {
+    --q: clamp(0, (var(--p) + 0.12 - var(--delay)) * 2.9, 1);
+    transform: translate3d(calc(var(--dx) * 1.5 * var(--r)), calc(max(var(--dy), -1 * var(--dy), 34vh) * var(--r)), 0) rotate(calc(var(--turn) * 1.3 * var(--r))) scale(calc(1 + var(--r) * 0.25));
+  }
+  /* cut-out pieces on both sides of the phone */
+  .bit { --turn: 7deg; top: 7% !important; right: 2.5vw !important; bottom: auto !important; left: auto !important; width: min(31vw, 150px) !important; }
+  .bit + .bit { top: auto !important; right: auto !important; bottom: 12% !important; left: 2.5vw !important; }
   .dock { bottom: 14px; }
   .dock ul { gap: 0; padding: 4px; margin-right: 56px; }
   .dock button { width: 26px; height: 30px; padding: 0; font-size: 0; }

@@ -74,7 +74,7 @@ function WebsiteStage({ project }: { project: Project }) {
           </div>
         </div>
         {BITS[project.slug].map((place, i) => (
-          <div key={i} className={`${s.bit} hidden lg:block`} style={place} aria-hidden>
+          <div key={i} className={s.bit} style={place} aria-hidden>
             <Image unoptimized src={`/portfolio/${project.slug}-${i + 1}.webp`} width={600} height={600} alt="" />
           </div>
         ))}
@@ -131,8 +131,8 @@ function SoftwareStage({ project }: { project: Project }) {
 /** Four strips of real websites; the order puts light and dark next to each other. */
 const WALL = [
   ["ghargharana", "reliant"],
-  ["shivam-communication", "ghargharana"],
-  ["presence-badhao", "reliant"],
+  ["presence-badhao", "ghargharana"],
+  ["shivam-communication", "reliant"],
 ];
 const SHIFT = ["-22%", "16%", "-30%"];
 

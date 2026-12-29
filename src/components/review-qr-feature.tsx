@@ -63,18 +63,18 @@ export default function ReviewQrFeature() {
             ))}
           </ul>
 
-          <div className="mt-6 sm:mt-8 flex items-center gap-2.5 sm:gap-3">
+          <div className="mt-6 sm:mt-8 grid grid-cols-2 gap-2 max-[359px]:grid-cols-1 sm:flex sm:items-center sm:gap-3">
             <Link
               href="/services/google-review-qr"
               prefetch
-              className="pressable group inline-flex h-12 items-center gap-2 whitespace-nowrap rounded-full bg-ink px-5 sm:px-6 text-[13.5px] sm:text-sm font-semibold text-white transition-colors hover:bg-accent"
+              className="pressable group inline-flex h-12 items-center justify-center gap-2 whitespace-nowrap rounded-full bg-ink px-2 sm:px-6 text-[13px] sm:text-sm font-semibold text-white transition-colors hover:bg-accent"
             >
               See plans and demo
-              <ArrowRight className="h-4 w-4 transition-transform duration-300 group-hover:translate-x-1" />
+              <ArrowRight className="hidden h-4 w-4 transition-transform duration-300 group-hover:translate-x-1 sm:block" />
             </Link>
             <Link
               href="/services/google-review-qr#services"
-              className="pressable inline-flex h-12 items-center whitespace-nowrap rounded-full bg-white px-5 sm:px-6 text-[13.5px] sm:text-sm font-semibold text-ink ring-1 ring-ink/15 transition-colors hover:ring-accent hover:text-accent"
+              className="pressable inline-flex h-12 items-center justify-center whitespace-nowrap rounded-full bg-white px-2 sm:px-6 text-[13px] sm:text-sm font-semibold text-ink ring-1 ring-ink/15 transition-colors hover:ring-accent hover:text-accent"
             >
               See both services
             </Link>
