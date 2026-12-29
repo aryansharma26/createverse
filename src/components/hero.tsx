@@ -1,5 +1,6 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import {
   ArrowRight,
@@ -28,6 +29,13 @@ const industries = [
   { name: "Immigration", short: "Immigration", color: "bg-amber-500", href: "/services/immigration-lead-generation" },
   { name: "Political Campaigns", short: "Political", color: "bg-sky-500", href: "/services/political-management" },
   { name: "Performance Marketing", short: "Performance Ads", color: "bg-brand-orange", href: "/services/performance-marketing" },
+];
+
+// Phone hero only: public/portfolio/{slug}-tile.webp, each opening its own place on /portfolio
+const work = [
+  { slug: "ghargharana-crm", name: "Property CRM" },
+  { slug: "reliant", name: "Reliant" },
+  { slug: "ghargharana", name: "GharGharana" },
 ];
 
 // The notification card cycles through these (CSS keyframes, staggered by index)
@@ -107,16 +115,24 @@ export default function Hero() {
                   <ArrowRight className="h-3.5 w-3.5 sm:h-4 sm:w-4 transition-transform group-hover:translate-x-1" />
                 </Link>
               </div>
-              <Link
-                href="/services"
-                prefetch={true}
-                className="group inline-flex items-center gap-1.5 self-center text-[14px] sm:ml-6 sm:self-start sm:text-[15px] font-semibold text-ink/70 transition-colors hover:text-accent"
-              >
-                <span className="border-b border-ink/20 pb-px transition-colors group-hover:border-accent">
-                  Explore Our Services
-                </span>
-                <ArrowUpRight className="h-4 w-4 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" />
-              </Link>
+              {/* Phones: two matching buttons under the first two. Wider screens: two text links. */}
+              <div className="-mt-1 grid grid-cols-2 gap-2.5 sm:mt-0 sm:ml-6 sm:flex sm:gap-7">
+                {[
+                  { href: "/services", short: "Our Services", label: "Explore Our Services" },
+                  { href: "/portfolio", short: "Our Portfolio", label: "See Our Portfolio" },
+                ].map((l) => (
+                  <Link
+                    key={l.href}
+                    href={l.href}
+                    prefetch={true}
+                    className="pressable group inline-flex items-center justify-center gap-1.5 whitespace-nowrap rounded-full border border-ink/15 bg-white px-3 py-3 text-[13px] font-semibold text-ink transition-colors hover:text-accent sm:rounded-none sm:border-0 sm:bg-transparent sm:p-0 sm:text-[15px] sm:text-ink/70"
+                  >
+                    <span className="sm:hidden">{l.short}</span>
+                    <span className="hidden border-b border-ink/20 pb-px transition-colors group-hover:border-accent sm:inline">{l.label}</span>
+                    <ArrowUpRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5 sm:h-4 sm:w-4" />
+                  </Link>
+                ))}
+              </div>
             </div>
 
             <ul className="mt-6 flex justify-between whitespace-nowrap text-[11.5px] text-ink/60 sm:mt-10 sm:flex-wrap sm:justify-start sm:gap-x-6 sm:gap-y-3 sm:whitespace-normal sm:text-[14px]">
@@ -142,8 +158,24 @@ export default function Hero() {
 
           {/* ---------------- Right: layered dashboard ---------------- */}
           <div className="relative mx-auto w-full max-w-[560px] lg:ml-auto lg:mr-0 lg:max-w-[520px]">
+            {/* Phones: real work on the first screen, in the place the growth card takes on wider screens */}
+            <ul className="mb-3 grid grid-cols-3 gap-2 sm:hidden" aria-label="Our work">
+              {work.map((w) => (
+                <li key={w.slug}>
+                  <Link
+                    href={`/portfolio#${w.slug}`}
+                    prefetch={true}
+                    className="pressable block overflow-hidden rounded-2xl bg-white shadow-soft ring-1 ring-black/[0.06]"
+                  >
+                    <Image unoptimized priority src={`/portfolio/${w.slug}-tile.webp`} width={330} height={418} alt="" className="block h-[118px] w-full object-cover object-top" />
+                    <span className="block truncate border-t border-black/[0.06] px-2 py-2 text-center text-[11.5px] font-semibold text-ink">{w.name}</span>
+                  </Link>
+                </li>
+              ))}
+            </ul>
+
             {/* Growth card (front, top-left) */}
-            <div className="relative z-10 mb-3 w-full sm:absolute sm:-top-10 sm:-left-6 sm:mb-0 sm:w-[46%] sm:max-w-[210px] lg:-top-12 lg:-left-8">
+            <div className="z-10 hidden w-full sm:block sm:absolute sm:-top-10 sm:-left-6 sm:w-[46%] sm:max-w-[210px] lg:-top-12 lg:-left-8">
               <div
                 className="float-soft rounded-[20px] bg-white p-3.5 shadow-soft ring-1 ring-black/[0.05] sm:p-4"
                 style={{ animationDelay: "-2.2s" }}

@@ -393,7 +393,7 @@ export const services: Service[] = [
     ],
     industries: ["Real estate", "Immigration", "Professional services", "Healthcare", "Education", "Startups & SMEs"],
     faqs: [
-      { q: "Can I see websites you have already made?", a: "Yes. The live websites are on this page and in our portfolio. They include a Company Secretary firm in Noida Extension, a mobile store in Karnal, a political campaign company, a property listing website and a furniture brand. Open any of them and use it yourself." },
+      { q: "Can I see websites you have already made?", a: "Yes. The live websites are on this page and in our portfolio. They include a Company Secretary firm in Noida Extension, a mobile store in Karnal, a political campaign company and a property listing website. Open any of them and use it yourself." },
       { q: "How much does a website cost?", a: "It depends on what the website has to do: a few pages for a local business is a much smaller job than an online store with search, a cart and orders. Tell us what you need on a call or WhatsApp and we will give you a price for exactly that." },
       { q: "Do you make websites for businesses outside Karnal?", a: "Yes. Our office is in Sector 35, Karnal, and the websites in our portfolio belong to businesses in Haryana, Delhi NCR and beyond." },
       { q: "What stack do you build with?", a: "Modern React/Next.js with Tailwind CSS — the same technology powering this website — plus headless CMS options where content teams need control." },

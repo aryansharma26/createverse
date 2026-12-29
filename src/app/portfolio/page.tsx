@@ -6,7 +6,7 @@ import { getPortfolioJsonLd } from "@/lib/seo";
 const url = "https://www.createverse.in/portfolio";
 const title = "Website & Software Portfolio";
 const description =
-  "Websites and software made by CreateVerse, Karnal: business websites, a mobile store, a property site, a furniture brand, CRM and GST billing. Scroll through each one.";
+  "Websites and software made by CreateVerse, Karnal: business websites, a mobile store, a property site, CRM and GST billing. Scroll through each one.";
 
 export const metadata: Metadata = {
   title,

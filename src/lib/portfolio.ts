@@ -1,6 +1,6 @@
 /**
  * Websites and software built by CreateVerse. This one list feeds /portfolio, the web development page,
- * the CRM and ERP page, the home page and /llms.txt.
+ * the CRM and ERP page and /llms.txt.
  *
  * Pictures live in public/portfolio:
  *   websites   {slug}-computer.webp (1200 x 4500, the real site from top to bottom), {slug}-phone.webp (600 wide),
@@ -82,16 +82,6 @@ export const websites: Project[] = [
     points: ["Plots, villas and apartments", "Every property on a live map", "A page for each builder"],
     theme: { bg: "#66131F", ink: "#FFF5E6", accent: "#E9C584" },
   },
-  {
-    slug: "ravensaa-interior",
-    name: "Ravensaa Interior",
-    short: "Ravensaa",
-    kind: "Luxury carved furniture",
-    desc: "Big photographs, quiet words. The furniture does the talking and the enquiry button is never far.",
-    url: "https://www.ravensaainterior.com",
-    points: ["A full-screen royal opening", "Sofas, beds, tables and chairs", "Videos from the workshop"],
-    theme: { bg: "#EFE6D8", ink: "#33120F", accent: "#6B1A22" },
-  },
 ];
 
 export const software: Project[] = [
@@ -146,7 +136,7 @@ export const software: Project[] = [
   },
 ];
 
-/** The three on the home page. */
-export const featuredWebsites = websites.slice(0, 3);
+/** The order on /portfolio: the CRM first, then a website, then billing, then the other websites. */
+export const portfolio: Project[] = [software[0], websites[0], software[1], ...websites.slice(1)];
 export const projectImage = (p: Project) => (p.pieces ? `/portfolio/${p.slug}.webp` : `/portfolio/${p.slug}-computer.webp`);
 export const projectDomain = (p: Project) => p.url.replace(/^https:\/\/(www\.)?/, "");

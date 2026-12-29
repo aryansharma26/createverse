@@ -4,7 +4,7 @@ import Image from "next/image";
 import Link from "next/link";
 import { ArrowUpRight } from "lucide-react";
 import { useRef, useState, type CSSProperties } from "react";
-import { projectDomain, projectImage, software, websites, type Project } from "@/lib/portfolio";
+import { portfolio, projectDomain, projectImage, type Project } from "@/lib/portfolio";
 import { useScrollVars } from "./use-scroll-vars";
 import s from "./showcase.module.css";
 
@@ -21,8 +21,8 @@ const travel = (view: number, picture: { width: number; height: number }) => `${
 /** Where the two cut-out pieces float around the browser: place, size, tilt, how far they drift, corner. */
 const BITS: Record<string, [Vars, Vars]> = {
   reliant: [
-    { right: "-2%", top: "-9%", width: "33%", "--turn": "5deg", "--depth": "170px" },
-    { left: "14%", bottom: "-7%", width: "27%", "--turn": "-6deg", "--depth": "-70px" },
+    { left: "-5%", top: "-9%", width: "33%", "--turn": "-5deg", "--depth": "170px" },
+    { left: "20%", bottom: "-7%", width: "27%", "--turn": "-6deg", "--depth": "-70px" },
   ],
   "shivam-communication": [
     { left: "-5%", top: "-12%", width: "21%", "--turn": "-8deg", "--depth": "190px", "--round": "22px" },
@@ -35,10 +35,6 @@ const BITS: Record<string, [Vars, Vars]> = {
   ghargharana: [
     { left: "-6%", top: "-13%", width: "25%", "--turn": "-6deg", "--depth": "180px" },
     { left: "17%", bottom: "-7%", width: "27%", "--turn": "6deg", "--depth": "-70px", "--round": "18px" },
-  ],
-  "ravensaa-interior": [
-    { right: "-2%", top: "-11%", width: "31%", "--turn": "5deg", "--depth": "180px", "--round": "4px" },
-    { left: "17%", bottom: "-8%", width: "18%", "--turn": "-5deg", "--depth": "-70px", "--round": "4px" },
   ],
 };
 
@@ -132,12 +128,11 @@ function SoftwareStage({ project }: { project: Project }) {
   );
 }
 
-const projects = [...websites, ...software];
 /** Four strips of real websites; the order puts light and dark next to each other. */
 const WALL = [
   ["ghargharana", "reliant"],
-  ["ravensaa-interior", "shivam-communication"],
-  ["reliant", "presence-badhao"],
+  ["shivam-communication", "ghargharana"],
+  ["presence-badhao", "reliant"],
 ];
 const SHIFT = ["-22%", "16%", "-30%"];
 
@@ -157,9 +152,9 @@ export default function Showcase() {
             <p className="mt-5 max-w-lg text-base leading-relaxed text-ink/80 sm:text-lg">
               These are the real websites, top to bottom. Keep scrolling and they scroll with you.
             </p>
-            <div className="mt-7 flex flex-wrap gap-3">
-              <Link href="/services/web-development" className="pressable rounded-full bg-ink px-6 py-3 text-sm font-bold text-white transition-colors hover:bg-accent">Get a website made</Link>
-              <Link href="/services/crm-erp-software-development" className="pressable rounded-full border border-stone-300 bg-white px-6 py-3 text-sm font-bold text-ink transition-colors hover:border-accent hover:text-accent">Get software made</Link>
+            <div className="mt-7 flex flex-wrap gap-2.5 sm:gap-3">
+              <Link href="/services/web-development" className="pressable rounded-full bg-ink px-4 py-3 sm:px-6 text-sm font-bold text-white transition-colors hover:bg-accent">Get a website made</Link>
+              <Link href="/services/crm-erp-software-development" className="pressable rounded-full border border-stone-300 bg-white px-4 py-3 text-sm sm:px-6 font-bold text-ink transition-colors hover:border-accent hover:text-accent">Get software made</Link>
             </div>
           </div>
         </div>
@@ -180,13 +175,13 @@ export default function Showcase() {
       </section>
 
       <div>
-        {projects.map((p, i) => (
+        {portfolio.map((p, i) => (
           <section
             key={p.slug}
             id={p.slug}
             data-track="scene"
             data-step="0"
-            className={[s.scene, i % 2 ? s.flip : "", p.pieces ? s.soft : "", i === projects.length - 1 ? s.last : ""].join(" ")}
+            className={[s.scene, i % 2 ? s.flip : "", p.pieces ? s.soft : "", i === portfolio.length - 1 ? s.last : ""].join(" ")}
             style={{ ...themeVars(p), "--side": i % 2 ? -1 : 1 } as Vars}
           >
             <div className={s.stage}>
@@ -196,7 +191,7 @@ export default function Showcase() {
         ))}
         <nav className={s.dock} data-on={active >= 0} aria-label="Projects on this page">
           <ul>
-            {projects.map((p, i) => (
+            {portfolio.map((p, i) => (
               <li key={p.slug}>
                 <button type="button" onClick={() => jump(i)} aria-current={i === active} aria-label={p.name}>{p.short}</button>
               </li>

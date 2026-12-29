@@ -9,8 +9,7 @@ import OurClients from "@/components/our-clients";
 import ProcessSection from "@/components/process-section";
 import LocalPresence from "@/components/local-presence";
 import FinalCTA from "@/components/final-cta";
-import ProjectPanels from "@/components/showcase/panels";
-import { featuredWebsites } from "@/lib/portfolio";
+import PortfolioLink from "@/components/showcase/portfolio-link";
 import { siteKeywords, homeFaqs, getFaqJsonLd } from "@/lib/seo";
 
 export const metadata: Metadata = {
@@ -61,15 +60,7 @@ export default function HomePage() {
       <LeadFlow />
       <ServicesExplorer />
       <StatsStrip />
-      <ProjectPanels
-        title="Websites we have built"
-        description="We also make websites, online stores and business software. Here are three of them."
-        projects={featuredWebsites}
-        more={[
-          { href: "/portfolio", label: "Full portfolio" },
-          { href: "/services/crm-erp-software-development", label: "CRM and ERP software" },
-        ]}
-      />
+      <PortfolioLink />
       <OurClients />
       <PoliticalClients />
       <ProcessSection />

@@ -2,7 +2,7 @@ import { site } from "@/lib/site";
 import { type Service } from "@/lib/services";
 import { type LocationData } from "@/lib/locations";
 import { politicalFaqs } from "@/lib/political-faqs";
-import { projectImage, software, websites, type Project } from "@/lib/portfolio";
+import { portfolio, projectImage, type Project } from "@/lib/portfolio";
 
 export const siteKeywords = [
   // Core Brand & National Positioning (All India)
@@ -604,18 +604,18 @@ export function getFaqJsonLd(faqs: { q: string; a: string }[], pageUrl: string) 
 
 // 1c. Portfolio: the page, its breadcrumb and the list of projects
 const PORTFOLIO_URL = `${site.url}/portfolio`;
-const projectItem = (type: "WebSite" | "SoftwareApplication") => (p: Project) => ({
-  "@type": type,
+const projectItem = (p: Project) => ({
+  "@type": p.pieces ? "SoftwareApplication" : "WebSite",
   name: p.name,
   description: p.desc,
   image: `${site.url}${projectImage(p)}`,
   ...(p.url ? { url: p.url } : {}),
-  ...(type === "SoftwareApplication" ? { applicationCategory: "BusinessApplication", operatingSystem: "Web" } : {}),
+  ...(p.pieces ? { applicationCategory: "BusinessApplication", operatingSystem: "Web" } : {}),
   creator: { "@id": `${site.url}/#organization` },
 });
 
 export function getPortfolioJsonLd() {
-  const items = [...websites.map(projectItem("WebSite")), ...software.map(projectItem("SoftwareApplication"))];
+  const items = portfolio.map(projectItem);
   return {
     "@context": "https://schema.org",
     "@graph": [

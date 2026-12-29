@@ -24,7 +24,6 @@ export default function ProjectPanels({
 }) {
   const root = useRef<HTMLElement>(null);
   useScrollVars(root);
-  const layout = projects.length === 5 ? s.fives : projects.length === 3 ? s.threes : s.twos;
 
   return (
     <section ref={root} id={id} className="scroll-mt-24 overflow-hidden border-t border-stone-200 bg-white py-14 sm:py-20 lg:py-24">
@@ -46,7 +45,7 @@ export default function ProjectPanels({
             ))}
           </div>
         </div>
-        <div className={`mt-8 lg:mt-10 ${s.panels} ${layout}`}>
+        <div className={`mt-8 lg:mt-10 ${s.panels}`}>
           {projects.map((p) => (
             <div key={p.slug} className={s.panelSlot} data-track="view">
               <a
