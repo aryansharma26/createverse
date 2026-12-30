@@ -20,12 +20,10 @@ import {
   Palette,
   Phone,
   PhoneCall,
-  Plane,
   Rocket,
   Search,
   Send,
   Share2,
-  ShoppingBag,
   Star,
   Target,
   TrendingUp,
@@ -40,7 +38,6 @@ export type ArtVariant =
   | "about"
   | "services"
   | "service"
-  | "industries"
   | "clients"
   | "contact"
   | "political"
@@ -147,40 +144,6 @@ function FunnelArt() {
       <Chip x={308} y={52} r={15} icon={Target} float />
       <Chip x={316} y={136} r={15} icon={TrendingUp} tone="orange" float delay={-2.5} />
       <Chip x={30} y={150} r={13} icon={Users} float delay={-1.2} />
-    </>
-  );
-}
-
-/** Industries: four sectors as rising pillars. */
-function PillarsArt() {
-  const pillars: { x: number; h: number; icon: LucideIcon; tone: "blue" | "orange" }[] = [
-    { x: 74, h: 72, icon: Building2, tone: "blue" },
-    { x: 144, h: 108, icon: Plane, tone: "orange" },
-    { x: 216, h: 56, icon: Landmark, tone: "blue" },
-    { x: 286, h: 90, icon: ShoppingBag, tone: "orange" },
-  ];
-  const base = 172;
-  return (
-    <>
-      {pillars.map((p, i) => {
-        const color = p.tone === "blue" ? BLUE : ORANGE;
-        return (
-          <g key={i}>
-            <rect x={p.x - 22} y={base - p.h} width={44} height={p.h} rx={12} fill={p.tone === "blue" ? "#D6EDFB" : "#FFE4CC"} />
-            <path
-              d={`M ${p.x} ${base - 6} V ${base - p.h + 8}`}
-              pathLength={1000}
-              stroke={color}
-              strokeWidth={3}
-              strokeLinecap="round"
-              className="beam-pulse"
-              style={{ animationDuration: `${2.6 + i * 0.3}s`, animationDelay: `${-i * 0.7}s` }}
-            />
-            <Chip x={p.x} y={base - p.h - 20} r={15} icon={p.icon} tone={p.tone} float delay={-i * 1.3} />
-          </g>
-        );
-      })}
-      <path d={`M 30 ${base} H 330`} stroke={INK} strokeOpacity={0.14} strokeWidth={1.5} strokeLinecap="round" />
     </>
   );
 }
@@ -319,8 +282,6 @@ function Drawing({ variant, service, id }: { variant: ArtVariant; service?: stri
       return <ModulesArt />;
     case "service":
       return <FunnelArt />;
-    case "industries":
-      return <PillarsArt />;
     case "clients":
       return <TrustArt />;
     case "contact":

@@ -153,7 +153,6 @@ async function runTests() {
     "/about",
     "/contact",
     "/services",
-    "/industries",
     "/clients",
     "/admin",
     "/services/real-estate-lead-generation",

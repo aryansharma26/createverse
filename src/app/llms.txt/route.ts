@@ -44,7 +44,6 @@ ${getAllLocationSlugs()
 ## Pages
 
 - [All services](${site.url}/services)
-- [Industries](${site.url}/industries): real estate, immigration and visa, political
 - [Portfolio](${site.url}/portfolio): websites and software we have built
 - [Clients](${site.url}/clients)
 - [Learn digital marketing](${site.url}/learn-digital-marketing)
