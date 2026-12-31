@@ -3,6 +3,7 @@ import * as db from "@/lib/db";
 import { businessType } from "@/lib/categories";
 import { disconnectMeta } from "./meta";
 import {
+  autoBestLine,
   hasReviewQr,
   hasReviewReplies,
   paidPeriod,
@@ -19,7 +20,7 @@ import {
 
 /* Review-service records on top of the shared document store (src/lib/db.ts). */
 
-const DEFAULTS: Omit<ReviewBusinessInput, "slug" | "name"> = {
+const DEFAULTS: Omit<ReviewBusinessInput, "slug" | "name" | "bestLine"> = {
   category: "Other",
   city: "",
   highlights: "",
@@ -29,7 +30,6 @@ const DEFAULTS: Omit<ReviewBusinessInput, "slug" | "name"> = {
   pickQuestion: "",
   serviceNotes: {},
   reviewBrief: "",
-  bestLine: false,
   ownerName: "",
   languages: ["English"],
   placeId: "",
@@ -46,7 +46,7 @@ const DEFAULTS: Omit<ReviewBusinessInput, "slug" | "name"> = {
 
 /** Fills fields added after a record was first saved. */
 const normalize = (b: ReviewBusiness): ReviewBusiness => {
-  const n = { ...DEFAULTS, ...b };
+  const n = { ...DEFAULTS, ...b, bestLine: b.bestLine ?? autoBestLine(b.city) };
   // Records saved before multi-language support had a single `language`.
   const legacy = (b as unknown as { language?: string }).language;
   if (!b.languages?.length) n.languages = [legacy || "English"];
@@ -89,7 +89,7 @@ export async function createBusiness(input: Partial<ReviewBusinessInput> & { slu
   await assertSlugFree(input.slug);
   if (input.category !== undefined) input = { ...input, category: await businessType(input.category) };
   const replyEnrollmentId = usesGoogle({ sold: input.sold ?? DEFAULTS.sold }) ? randomUUID() : undefined;
-  return normalize(await db.insert<ReviewBusiness>("businesses", { ...DEFAULTS, ...input, replyEnrollmentId }));
+  return normalize(await db.insert<ReviewBusiness>("businesses", { ...DEFAULTS, ...input, bestLine: input.bestLine ?? autoBestLine(input.city), replyEnrollmentId }));
 }
 
 export async function updateBusiness(id: string, patch: Partial<ReviewBusinessInput>) {
@@ -97,6 +97,10 @@ export async function updateBusiness(id: string, patch: Partial<ReviewBusinessIn
   if (!stored) return null;
   if (patch.category !== undefined) patch = { ...patch, category: await businessType(patch.category) };
   const current = normalize(stored);
+  // Moving between one city and all of India changes whether there is a city to name.
+  if (patch.city !== undefined && patch.bestLine === undefined && autoBestLine(patch.city) !== autoBestLine(current.city)) {
+    patch = { ...patch, bestLine: autoBestLine(patch.city) };
+  }
   const next = { ...current, ...patch };
   if (hasReviewQr(next) && !next.placeId && !next.reviewUrl && (patch.sold !== undefined || patch.placeId !== undefined || patch.reviewUrl !== undefined)) {
     throw new Error("Add the Google Place ID or the Google review link for the QR.");

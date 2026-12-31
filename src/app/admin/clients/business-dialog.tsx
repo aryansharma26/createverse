@@ -1,9 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Plus, X } from "lucide-react";
+import { ChevronDown, Plus, X } from "lucide-react";
 import { CARD, FIELD, LABEL, PRIMARY } from "@/lib/reviews/look";
-import { ALL_INDIA, DEFAULT_PICK_QUESTION, MAX_LANGUAGES, REVIEW_LANGUAGES, googleReviewUrl, isAllIndia, hasReviewQr, slugify, type Plan, type ReviewBusiness, type Service } from "@/lib/reviews/types";
+import { ALL_INDIA, autoBestLine, DEFAULT_PICK_QUESTION, MAX_LANGUAGES, REVIEW_LANGUAGES, googleReviewUrl, isAllIndia, hasReviewQr, slugify, type Plan, type ReviewBusiness, type Service } from "@/lib/reviews/types";
 import { Dialog, DialogButtons, Problem, useAction } from "../ui";
 import { ServicePlanPicker } from "./service-plan";
 
@@ -36,7 +36,7 @@ export type BusinessForm = {
 type Part = "new" | "business" | "reviews";
 const PART_FIELDS: Record<Exclude<Part, "new">, (keyof BusinessForm)[]> = {
   business: ["name", "category", "city", "tagline", "contactName", "phone", "email"],
-  reviews: ["services", "serviceNotes", "pickQuestion", "bestLine", "ownerName", "reviewBrief", "languages", "placeId", "reviewUrl"],
+  reviews: ["city", "services", "serviceNotes", "pickQuestion", "bestLine", "ownerName", "reviewBrief", "languages", "placeId", "reviewUrl"],
 };
 const MAX_BUTTONS = 20;
 
@@ -53,7 +53,7 @@ export const formFrom = (b: Partial<ReviewBusiness>): BusinessForm => ({
   pickQuestion: b.pickQuestion ?? "",
   serviceNotes: b.serviceNotes ?? {},
   reviewBrief: b.reviewBrief ?? "",
-  bestLine: b.bestLine ?? false,
+  bestLine: b.bestLine ?? autoBestLine(b.city),
   ownerName: b.ownerName ?? "",
   languages: b.languages?.length ? b.languages : ["English"],
   placeId: b.placeId ?? "",
@@ -275,6 +275,31 @@ export default function BusinessDialog({
     </>
   );
 
+  const cityField = (
+        <div>
+          <label className={LABEL} htmlFor="b-city">City</label>
+          {allIndia ? (
+            <p id="b-city" className="flex min-h-10 items-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-[14px] text-slate-500">
+              Each customer types their own city
+            </p>
+          ) : (
+            <input id="b-city" value={f.city} onChange={set("city")} className={FIELD} placeholder="Karnal" />
+          )}
+          <label className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-700">
+            <input
+              type="checkbox"
+              checked={allIndia}
+              onChange={(e) => {
+                const city = e.target.checked ? ALL_INDIA : "";
+                setF((p) => ({ ...p, city, bestLine: autoBestLine(city) }));
+              }}
+              className="h-4 w-4 accent-[#0b6fa4]"
+            />
+            Works all over India: ask each customer their city
+          </label>
+        </div>
+  );
+
   const businessFields = (
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
@@ -291,25 +316,7 @@ export default function BusinessDialog({
           <datalist id="b-cat-list">{categories.map((c) => <option key={c} value={c} />)}</datalist>
           <p className={hint}>Pick from the list or type it in plain words.</p>
         </div>
-        <div>
-          <label className={LABEL} htmlFor="b-city">City</label>
-          {allIndia ? (
-            <p id="b-city" className="flex min-h-10 items-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-[14px] text-slate-500">
-              Each customer types their own city
-            </p>
-          ) : (
-            <input id="b-city" value={f.city} onChange={set("city")} className={FIELD} placeholder="Karnal" />
-          )}
-          <label className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-700">
-            <input
-              type="checkbox"
-              checked={allIndia}
-              onChange={(e) => setF((p) => ({ ...p, city: e.target.checked ? ALL_INDIA : "" }))}
-              className="h-4 w-4 accent-[#0b6fa4]"
-            />
-            Works all over India: ask each customer their city
-          </label>
-        </div>
+        {cityField}
         {qrEnabled && <div className="sm:col-span-2">
           <label className={LABEL} htmlFor="b-tag">Line under the name (optional)</label>
           <input id="b-tag" value={f.tagline} onChange={set("tagline")} className={FIELD} placeholder="Sweets & Namkeen since 1985" maxLength={60} />
@@ -360,49 +367,55 @@ export default function BusinessDialog({
 
   const reviewFields = (
     <ol className="divide-y divide-[#102A43]/[0.06]">
-      <Step n={1} title="What did the customer come for?" sub="Each one is a button after the stars. The review is then about that.">
-        {rows.length === 0 && <p className="mb-3 rounded-xl bg-[#F3F6FA] px-3.5 py-3 text-[13px] text-slate-600">No buttons of its own, so the list saved for “{f.category}” in Business types is used, if it has one.</p>}
-        {rows.length > 0 && <div className="mb-1.5 hidden gap-2 text-xs font-medium text-slate-500 sm:grid sm:grid-cols-[11rem_1fr_2.25rem]"><span>Button</span><span>What this customer would say (optional)</span></div>}
+      <Step n={1} title="Best in the city">
+        <div className="sm:max-w-sm">{cityField}</div>
+        <label className={`mt-3 flex items-start gap-3 rounded-xl p-3.5 ring-1 ${place ? "cursor-pointer" : "opacity-60"} ${place && f.bestLine ? "bg-sky-50 ring-accent/40" : "bg-white ring-[#102A43]/10"}`}>
+          <input type="checkbox" disabled={!place} checked={Boolean(place) && f.bestLine} onChange={(e) => setF((p) => ({ ...p, bestLine: e.target.checked }))} className="mt-0.5 size-4 accent-[#0284C7]" />
+          <span>
+            <span className="block text-sm font-semibold text-[#102A43]">{place ? `Say “best ${what} in ${place}” in every 4 and 5 star review` : "Type the city to say “best … in your city”"}</span>
+            {place && <span className="mt-0.5 block text-[13px] text-slate-500">{allIndia ? "Uses the city each customer types." : "Uses the city above."} Google can remove reviews that look alike.</span>}
+          </span>
+        </label>
+      </Step>
+
+      <Step n={2} title="Owner’s name" sub="About 3 in 10 happy reviews say the owner was polite. Leave blank to never name the owner.">
+        <input id="b-owner" aria-label="Owner's name" value={f.ownerName} onChange={set("ownerName")} maxLength={60} className={`${FIELD} sm:max-w-sm`} />
+      </Step>
+
+      <Step n={3} title="What do customers buy or come for?" sub="Customers tap one of these after the stars, and their review is about it.">
+        {rows.length === 0 && <p className="mb-3 rounded-xl bg-[#F3F6FA] px-3.5 py-3 text-[13px] text-slate-600">None added, so the list saved for “{f.category}” in Business types is used, if it has one.</p>}
+        {rows.length > 0 && <div className="mb-1.5 hidden gap-2 text-xs font-medium text-slate-500 sm:grid sm:grid-cols-[11rem_1fr_2.25rem]"><span>Product or service</span><span>Good points to mention</span></div>}
         <ul className="grid gap-2">
           {rows.map((row, i) => (
             <li key={i} className="grid grid-cols-[1fr_2.25rem] gap-2 sm:grid-cols-[11rem_1fr_2.25rem]">
-              <input value={row.name} onChange={(e) => setRow(i, { name: e.target.value.replace(/,/g, "") })} aria-label={`Button ${i + 1}`} maxLength={40} className={`${FIELD} font-medium`} placeholder="Wall Clocks" />
-              <button type="button" onClick={() => editRows((p) => p.filter((_, n) => n !== i))} aria-label={`Remove ${row.name || "button"}`} title="Remove" className="flex h-11 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 sm:order-last"><X size={16} /></button>
-              <input value={row.note} onChange={(e) => setRow(i, { note: e.target.value })} aria-label={`What a customer of ${row.name || "this button"} would say`} maxLength={400} className={`${FIELD} col-span-2 sm:col-span-1`} placeholder="Good designs, nice quality, looks lovely on the wall" />
+              <input value={row.name} onChange={(e) => setRow(i, { name: e.target.value.replace(/,/g, "") })} aria-label={`Product or service ${i + 1}`} maxLength={40} className={`${FIELD} font-medium`} placeholder="Name" />
+              <button type="button" onClick={() => editRows((p) => p.filter((_, n) => n !== i))} aria-label={`Remove ${row.name || "this one"}`} title="Remove" className="flex h-11 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 sm:order-last"><X size={16} /></button>
+              <input value={row.note} onChange={(e) => setRow(i, { note: e.target.value })} aria-label={`Good points of ${row.name || "this one"} to mention`} maxLength={400} className={`${FIELD} col-span-2 sm:col-span-1`} placeholder="Leave blank and AI decides" />
             </li>
           ))}
         </ul>
-        <button type="button" disabled={rows.length >= MAX_BUTTONS} onClick={() => editRows((p) => [...p, { name: "", note: "" }])} className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-accent-dim hover:bg-sky-50 disabled:opacity-50"><Plus size={15} /> Add a button</button>
+        <button type="button" disabled={rows.length >= MAX_BUTTONS} onClick={() => editRows((p) => [...p, { name: "", note: "" }])} className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-accent-dim hover:bg-sky-50 disabled:opacity-50"><Plus size={15} /> Add another</button>
         {named.length > 0 && <div className="mt-3 sm:max-w-sm">
-          <label className={LABEL} htmlFor="b-ask">Question above the buttons</label>
+          <label className={LABEL} htmlFor="b-ask">Question customers see above these</label>
           <input id="b-ask" value={f.pickQuestion} onChange={set("pickQuestion")} maxLength={80} className={FIELD} placeholder={DEFAULT_PICK_QUESTION} />
         </div>}
+        <details className="group mt-4 rounded-xl ring-1 ring-[#102A43]/10">
+          <summary className="flex cursor-pointer items-center gap-2 rounded-xl px-3.5 py-3 text-sm font-semibold text-[#102A43]">
+            <span className="flex-1">Notes for the AI <span className="font-normal text-slate-500">({f.reviewBrief.trim() ? "added" : "none, not needed"})</span></span>
+            <ChevronDown size={16} className="text-slate-400 transition-transform group-open:rotate-180" />
+          </summary>
+          <div className="px-3.5 pb-3.5">
+            <p className="mb-2 text-[13px] text-slate-500">Used for all reviews of this client. Customers never see this.</p>
+            <textarea id="b-brief" aria-label="Notes for the AI" rows={4} maxLength={800} value={f.reviewBrief} onChange={set("reviewBrief")} className={`${FIELD} resize-y`} placeholder="Big collection, fair prices" />
+          </div>
+        </details>
       </Step>
 
-      <Step n={2} title="What should 4 and 5 star reviews mention?" sub="Reviews of 1 to 3 stars never use these.">
-        <label className={`flex cursor-pointer items-start gap-3 rounded-xl p-3.5 ring-1 ${f.bestLine ? "bg-sky-50 ring-accent/40" : "bg-white ring-[#102A43]/10"}`}>
-          <input type="checkbox" checked={f.bestLine} onChange={(e) => setF((p) => ({ ...p, bestLine: e.target.checked }))} className="mt-0.5 size-4 accent-[#0284C7]" />
-          <span>
-            <span className="block text-sm font-semibold text-[#102A43]">Say “best {what}{place ? ` in ${place}` : ""}” in every review</span>
-            <span className="mt-0.5 block text-[13px] text-slate-500">Worded differently each time. Google can still remove reviews that look alike.</span>
-          </span>
-        </label>
-        <div className="mt-3 sm:max-w-sm">
-          <label className={LABEL} htmlFor="b-owner">Owner&apos;s name (optional)</label>
-          <input id="b-owner" value={f.ownerName} onChange={set("ownerName")} maxLength={60} className={FIELD} placeholder={f.contactName || "Sahil Kalyan"} />
-          <p className={hint}>About 3 in 10 reviews say the owner was polite and helpful. Empty: never named.</p>
-        </div>
-      </Step>
-
-      <Step n={3} title="Anything else the reviews should talk about?" sub="Optional, in your own words and any language.">
-        <textarea id="b-brief" aria-label="Anything else the reviews should talk about" rows={3} maxLength={800} value={f.reviewBrief} onChange={set("reviewBrief")} className={`${FIELD} resize-y`} placeholder="Big collection, fair prices, staff helped choose within budget" />
-      </Step>
-
-      <Step n={4} title="Which languages?" sub="The first one is what customers see when the page opens.">
+      <Step n={4} title="Languages" sub="The first one is what customers see when the page opens.">
         {languages}
       </Step>
 
-      <Step n={5} title="Where does the review get posted?">
+      <Step n={5} title="Google listing" sub="Where the review gets posted.">
         {google}
       </Step>
     </ol>

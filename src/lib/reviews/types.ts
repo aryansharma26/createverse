@@ -106,7 +106,7 @@ export interface ReviewBusiness {
    * on the site: genuine leads, sold faster"). Empty = the category's usual topics.
    */
   reviewBrief: string;
-  /** Every 4 and 5 star review says "best <what it is> in <city>". Off unless the client asks for it. */
+  /** Every 4 and 5 star review says "best <what it is> in <city>". Follows the city (autoBestLine) until the team ticks or unticks it. */
   bestLine: boolean;
   /** The owner's name, mentioned in some 4 and 5 star reviews ("the owner, ..., is very polite"); empty = never */
   ownerName: string;
@@ -294,6 +294,8 @@ export function googleReviewUrl(b: Pick<ReviewBusiness, "placeId" | "reviewUrl">
 /** City value for a business that works all over India (online): reviews say "in India". */
 export const ALL_INDIA = "India";
 export const isAllIndia = (city: string | undefined) => (city ?? "").trim().toLowerCase() === "india";
+/** A client with a city of its own gets "best ... in <city>" by itself; an all-India one has no city to name. */
+export const autoBestLine = (city: string | undefined) => !isAllIndia(city);
 export const DEFAULT_PICK_QUESTION = "What did you get done?";
 
 export function slugify(s: string): string {

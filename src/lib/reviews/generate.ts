@@ -68,6 +68,8 @@ export async function withCategory(b: ReviewBusiness): Promise<WithCategory> {
   const own = commaList(b.services);
   return {
     ...b,
+    // No city filled in yet: there is no "best ... in <city>" to say.
+    bestLine: b.bestLine && Boolean(b.city.trim()),
     keyword: keywordsFor(b.keyword, cat, b.category).join(", "),
     catHint: cat?.hint ?? "",
     catLibrary: cat?.library ?? "",
@@ -278,7 +280,7 @@ export function withClientLines(b: WithCategory, rating: number, language: strin
     if (lines.length) {
       out = out.map((r, i) => {
         if (says(r)) return r;
-        const kw = kws.length ? kws[(start + i) % kws.length] : language === "English" ? "place" : "jagah";
+        const kw = kws.length ? kws[(start + i) % kws.length] : "place";
         return add(r, lines[(start + i) % lines.length].replace("{in}", where ? ` in ${where}` : "").replace("{city}", where).replace("{kw}", kw));
       });
     }
