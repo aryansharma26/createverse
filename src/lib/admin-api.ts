@@ -91,6 +91,8 @@ export function parseBusiness(b: Record<string, unknown>, partial = false): Part
   if (has("services")) v.services = cleanList(b.services, 600);
   if (has("pickQuestion")) v.pickQuestion = str(b.pickQuestion, 80);
   if (has("reviewBrief")) v.reviewBrief = str(b.reviewBrief, 800);
+  if (has("bestLine")) v.bestLine = b.bestLine === true;
+  if (has("ownerName")) v.ownerName = str(b.ownerName, 60).replace(/[^\p{L}\p{M} .'-]/gu, " ").replace(/\s+/g, " ").trim();
   if (has("serviceNotes")) {
     // Only notes for picks still in the list, each kept short.
     const picks = (v.services ?? cleanList(b.services, 600)).split(",").map((x) => x.trim()).filter(Boolean);

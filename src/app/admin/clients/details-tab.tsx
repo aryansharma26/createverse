@@ -30,7 +30,7 @@ export default function DetailsTab({ b, plans }: { b: ReviewBusiness; plans: Pla
 
   return (
     <>
-      <BusinessDialog inline title={`Details of ${b.name}`} initial={formFrom(b)} plans={plans} url={`/api/admin/businesses/${b.id}`} method="PATCH" submitLabel="Save changes" slugLocked={b.slug} onClose={() => {}} />
+      <BusinessDialog inline part="business" title="Business details" initial={formFrom(b)} plans={plans} url={`/api/admin/businesses/${b.id}`} method="PATCH" submitLabel="Save changes" onClose={() => {}} />
       <section className={`${CARD} flex flex-wrap items-center gap-3 px-5 py-4`}>
         <div className="min-w-0 flex-1 basis-64">
           <h2 className="text-base font-semibold tracking-tight text-[#102A43]">Delete this client</h2>

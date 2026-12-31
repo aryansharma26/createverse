@@ -1,14 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import QRCode from "qrcode";
-import { Check, Copy, Download, ExternalLink, FileImage, Pause, Pencil, Play, QrCode, RefreshCw, Star } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, FileImage, Lock, Pause, Pencil, Play, QrCode, RefreshCw, Shuffle, Star } from "lucide-react";
 import { CARD, FIELD, PRIMARY } from "@/lib/reviews/look";
-import { subscriptionOf, type Plan, type ReviewBusiness, type ReviewStats } from "@/lib/reviews/types";
+import { DEFAULT_PICK_QUESTION, isAllIndia, subscriptionOf, type Plan, type ReviewBusiness, type ReviewStats } from "@/lib/reviews/types";
 import { Pill, Problem, useAction } from "../ui";
 import { downloadPoster, downloadQr } from "./downloads";
-import { OUTLINE, SUB_TONE, ServiceStrip, clientPath, subWord } from "./parts";
+import BusinessDialog, { formFrom } from "./business-dialog";
+import { OUTLINE, SUB_TONE, ServiceStrip, subWord } from "./parts";
 
 function useOrigin() {
   const [origin, setOrigin] = useState("");
@@ -27,10 +27,8 @@ function useQr(link: string, width: number) {
 const HEAD = "text-base font-semibold tracking-tight text-[#102A43]";
 
 /** Everything about a client's review QR: the code and poster, what customers rated, and the suggestions they pick from. */
-export default function QrTab({ b, plan, stats: s, source }: { b: ReviewBusiness; plan?: Plan; stats: ReviewStats; source?: string[] }) {
+export default function QrTab({ b, plan, stats: s, services }: { b: ReviewBusiness; plan?: Plan; stats: ReviewStats; services: string[] }) {
   const [copied, setCopied] = useState(false);
-  const [prepNote, setPrepNote] = useState("");
-  const [editing, setEditing] = useState(false);
   const act = useAction();
   const origin = useOrigin();
   const link = `${origin}/r/${b.slug}`;
@@ -42,11 +40,6 @@ export default function QrTab({ b, plan, stats: s, source }: { b: ReviewBusiness
     await navigator.clipboard.writeText(link);
     setCopied(true);
     setTimeout(() => setCopied(false), 1500);
-  }
-  async function prepare() {
-    setPrepNote("Writing reviews, this can take a minute…");
-    const res = await act.run(`/api/admin/businesses/${b.id}/suggestions`, "POST");
-    setPrepNote(res ? `Done. Written by ${[...new Set(Object.values(res.sources as Record<string, string>))].join(", ")}.` : "");
   }
   async function toggle() {
     await act.run(`/api/admin/businesses/${b.id}`, "PATCH", { active: !b.active });
@@ -74,7 +67,7 @@ export default function QrTab({ b, plan, stats: s, source }: { b: ReviewBusiness
             )}
             <div className="min-w-0 flex-1">
               <h2 className={HEAD}>QR code and link</h2>
-              <p className="mt-1 text-[13px] text-slate-500">Customers scan this at the counter, rate, pick a ready review in their language and post it on Google.</p>
+              <p className="mt-1 text-[13px] text-slate-500">Customers scan it, tap the stars, pick a ready review and post it on Google.</p>
               <div className="mt-3 flex max-w-full items-center gap-1 rounded-xl bg-[#F3F6FA] px-3 py-1.5">
                 <button type="button" onClick={copy} className="min-w-0 flex-1 break-all text-left text-sm font-medium text-accent-dim hover:underline">
                   {origin ? link : `/r/${b.slug}`}
@@ -89,28 +82,12 @@ export default function QrTab({ b, plan, stats: s, source }: { b: ReviewBusiness
                 <button type="button" onClick={() => downloadQr(b, link)} className={OUTLINE} disabled={!origin}><Download size={16} /> QR only</button>
                 <a href={`/r/${b.slug}`} target="_blank" rel="noreferrer" className={OUTLINE}><ExternalLink size={16} /> Open page</a>
               </div>
+              <p className="mt-3 flex items-start gap-1.5 text-[13px] font-medium text-[#3a6729]"><Lock size={14} className="mt-0.5 shrink-0" /> This QR never changes. Edit anything below and the printed one keeps working.</p>
             </div>
           </section>
 
-          <section className={`${CARD} p-5`}>
-            <div className="flex flex-wrap items-center gap-2">
-              <h2 className={`${HEAD} min-w-0 flex-1`}>Review suggestions</h2>
-              <Pill tone={source?.length ? "good" : "plain"}>{source?.length ? "Ready" : "Not written yet"}</Pill>
-            </div>
-            <p className="mt-1 text-[13px] text-slate-500">
-              {prepNote ||
-                (source?.length
-                  ? `Saved and ready, written by ${[...new Set(source)].join(", ")}.`
-                  : "Suggestions are written the first time a customer taps a star. Write them now so the first customer doesn’t wait.")}
-            </p>
-            <div className="mt-3 flex flex-wrap gap-2">
-              <button type="button" onClick={() => setEditing(!editing)} aria-expanded={editing} className={editing ? OUTLINE : PRIMARY}><Pencil size={15} /> {editing ? "Close editor" : "Edit suggestions"}</button>
-              <button type="button" onClick={prepare} disabled={act.busy} className={OUTLINE}>
-                <RefreshCw size={15} className={act.busy ? "animate-pulse text-accent" : ""} /> Write new with AI
-              </button>
-            </div>
-            {editing && <SuggestionsEditor b={b} />}
-          </section>
+          <ReviewPreview b={b} services={services} />
+          <BusinessDialog inline part="reviews" title="What the reviews say" initial={formFrom(b)} plans={[]} url={`/api/admin/businesses/${b.id}`} method="PATCH" submitLabel="Save" onClose={() => {}} />
         </div>
 
         <div className="space-y-4">
@@ -133,17 +110,92 @@ export default function QrTab({ b, plan, stats: s, source }: { b: ReviewBusiness
             </ul>
           </section>
 
-          <section className={`${CARD} p-5`}>
-            <h2 className={HEAD}>What the reviews talk about</h2>
-            <dl className="mt-2 space-y-2 text-[13px]">
-              <div><dt className="text-slate-500">Languages</dt><dd className="font-medium text-slate-800">{b.languages.join(", ")}</dd></div>
-              <div><dt className="text-slate-500">Services customers pick from</dt><dd className="font-medium text-slate-800">{b.services || "The category’s list"}</dd></div>
-            </dl>
-            <Link href={clientPath(b.id, "details")} className={`${OUTLINE} mt-3`}><Pencil size={15} /> Edit in Details</Link>
-          </section>
         </div>
       </div>
     </>
+  );
+}
+
+/** The reviews a customer would be offered right now, for any product, language and star rating. Trying it is not counted as a customer. */
+function ReviewPreview({ b, services }: { b: ReviewBusiness; services: string[] }) {
+  const [rating, setRating] = useState(5);
+  const [picked, setPicked] = useState("");
+  const [pickedLang, setPickedLang] = useState(b.languages[0]);
+  const [list, setList] = useState<string[] | null>(null);
+  const [problem, setProblem] = useState("");
+  const [round, setRound] = useState(0);
+  const [editing, setEditing] = useState(false);
+  const [note, setNote] = useState("");
+  const act = useAction();
+  // A button or language can be removed below while it is the one shown here.
+  const service = services.includes(picked) ? picked : "";
+  const lang = b.languages.includes(pickedLang) ? pickedLang : b.languages[0];
+  // Saving the settings below changes what is written, so the reviews are read again.
+  const settings = JSON.stringify([b.category, b.city, b.reviewBrief, b.serviceNotes, b.pickQuestion, b.bestLine, b.ownerName]);
+
+  useEffect(() => {
+    let current = true;
+    setList(null);
+    setProblem("");
+    fetch("/api/reviews/suggest", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ slug: b.slug, rating, language: lang, service }) })
+      .then((r) => r.json())
+      .then((d) => current && (d.suggestions ? setList(d.suggestions) : setProblem(d.error || "Could not load the reviews.")))
+      .catch(() => current && setProblem("Could not load the reviews. Try again."));
+    return () => {
+      current = false;
+    };
+  }, [b.slug, rating, lang, service, settings, round]);
+
+  async function rewrite() {
+    setNote("Writing new reviews, this can take a minute…");
+    const res = await act.run(`/api/admin/businesses/${b.id}/suggestions`, "POST");
+    const by = res ? [...new Set(Object.values(res.sources as Record<string, string>))].join(", ") : "";
+    setNote(res ? `New ${b.languages[0]} reviews are ready (${by === "Manual" ? "your own were kept" : by}).` : "");
+    if (res) setRound((n) => n + 1);
+  }
+
+  const chip = (on: boolean) => `h-8 rounded-full px-3 text-xs font-semibold ring-1 transition-colors ${on ? "bg-accent text-white ring-accent" : "bg-white text-slate-600 ring-slate-200 hover:ring-slate-300"}`;
+
+  return (
+    <section className={`${CARD} p-5`} aria-label="What customers see">
+      <div className="flex flex-wrap items-center gap-2">
+        <div className="min-w-0 flex-1 basis-60">
+          <h2 className={HEAD}>What customers see</h2>
+          <p className="mt-0.5 text-[13px] text-slate-500">Real reviews they are offered now. Looking here is not counted.</p>
+        </div>
+        <button type="button" onClick={() => setRound((n) => n + 1)} disabled={!list && !problem} className={OUTLINE}><Shuffle size={15} /> Show others</button>
+      </div>
+      <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-2">
+        <div role="group" aria-label="Star rating" className="flex gap-1.5">
+          {[5, 4, 3, 2, 1].map((r) => <button key={r} type="button" aria-pressed={rating === r} onClick={() => setRating(r)} className={chip(rating === r)}>{r}★</button>)}
+        </div>
+        {b.languages.length > 1 && <div role="group" aria-label="Language" className="flex flex-wrap gap-1.5">
+          {b.languages.map((l) => <button key={l} type="button" aria-pressed={lang === l} onClick={() => setPickedLang(l)} className={chip(lang === l)}>{l}</button>)}
+        </div>}
+      </div>
+      {services.length > 0 && <div role="group" aria-label={b.pickQuestion || DEFAULT_PICK_QUESTION} className="mt-3 flex flex-wrap items-center gap-1.5">
+        <span className="mr-1 text-[13px] text-slate-500">{b.pickQuestion || DEFAULT_PICK_QUESTION}</span>
+        {["", ...services].map((x) => <button key={x} type="button" aria-pressed={service === x} onClick={() => setPicked(x)} className={chip(service === x)}>{x || "Skipped"}</button>)}
+      </div>}
+
+      <div aria-live="polite" className="mt-4">
+        {problem ? <Problem message={problem} /> : !list ? (
+          <p className="rounded-xl bg-[#F3F6FA] px-3.5 py-6 text-center text-sm text-slate-500">Getting reviews, new ones can take up to 20 seconds…</p>
+        ) : (
+          <ul className="grid gap-2.5 sm:grid-cols-2">
+            {list.map((t) => <li key={t} className="rounded-xl bg-[#F3F6FA] px-3.5 py-3 text-[13px] leading-relaxed text-slate-700">{isAllIndia(b.city) ? t.replace(/\{city\}/gi, "India") : t}</li>)}
+          </ul>
+        )}
+      </div>
+
+      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-[#102A43]/[0.06] pt-4">
+        <button type="button" onClick={rewrite} disabled={act.busy} className={OUTLINE}><RefreshCw size={15} className={act.busy ? "animate-pulse text-accent" : ""} /> Write new with AI</button>
+        <button type="button" onClick={() => setEditing(!editing)} aria-expanded={editing} className={OUTLINE}><Pencil size={15} /> {editing ? "Close" : "Write them myself"}</button>
+        {note && <p role="status" className="text-[13px] text-slate-500">{note}</p>}
+      </div>
+      <Problem message={act.error} />
+      {editing && <SuggestionsEditor b={b} onSaved={() => setRound((n) => n + 1)} />}
+    </section>
   );
 }
 
@@ -154,13 +206,15 @@ type PoolView = { rating: number; language: string; reviews: string[]; used: num
  * Saving makes that list the client's own ("manual"): AI never rewrites it, only tops it up
  * when customers have used most of it.
  */
-function SuggestionsEditor({ b }: { b: ReviewBusiness }) {
+function SuggestionsEditor({ b, onSaved }: { b: ReviewBusiness; onSaved: () => void }) {
   const [pools, setPools] = useState<PoolView[] | null>(null);
   const [rating, setRating] = useState(5);
   const [lang, setLang] = useState(b.languages[0]);
   const [text, setText] = useState("");
   const [note, setNote] = useState("");
   const { run, busy, error } = useAction();
+  // The "Saved" note is about the list it was saved from, so it goes when another list is opened.
+  useEffect(() => setNote(""), [rating, lang]);
 
   const current = pools?.find((p) => p.rating === rating && p.language === lang);
 
@@ -172,7 +226,6 @@ function SuggestionsEditor({ b }: { b: ReviewBusiness }) {
   }, [b.id]);
   useEffect(() => {
     setText((current?.reviews ?? []).join("\n"));
-    setNote("");
   }, [current]);
 
   async function save() {
@@ -184,6 +237,7 @@ function SuggestionsEditor({ b }: { b: ReviewBusiness }) {
         .filter((p) => !(p.rating === rating && p.language === lang))
         .concat({ rating, language: lang, reviews: reviews.slice(0, Number(res.saved)), used: current?.used ?? 0, source: "Manual", manual: true }),
     );
+    onSaved();
     setNote(`Saved ${res.saved} suggestions${Number(res.skipped) ? `. ${res.skipped} skipped: already posted or repeated.` : "."}`);
   }
 
@@ -215,12 +269,13 @@ function SuggestionsEditor({ b }: { b: ReviewBusiness }) {
           <p className="mt-4 text-xs text-slate-500">
             {lines} suggestions{current ? `, ${current.used} already posted by customers` : ""}
             {current ? `. Written by ${current.manual ? "your team" : current.source}.` : "."} One suggestion per line.
+            {b.services ? " Customers who skip the question above see these; a tapped button has its own reviews." : ""}
           </p>
           <textarea value={text} onChange={(e) => setText(e.target.value)} rows={14} aria-label={`${rating} star suggestions`} className={`${FIELD} mt-2 resize-y font-normal leading-relaxed`}
             placeholder={"Best {keyword} in {city}. The sweets are always fresh.\nLoved the service at {name}. Will come again."} />
           <p className="mt-2 rounded-xl bg-[#F3F6FA] px-3.5 py-3 text-xs leading-relaxed text-slate-600">
             You can use <b>{"{name}"}</b>, <b>{"{city}"}</b> and <b>{"{keyword}"}</b> (what the business is, or one of its search words when its type is in
-            Categories). So &quot;Best {"{keyword}"} in {"{city}"}&quot; shows as something like &quot;Best {b.category === "Sweet Shop" ? "sweet shop" : b.category.toLowerCase()} in {b.city || "Karnal"}&quot;. A
+            Business types). So &quot;Best {"{keyword}"} in {"{city}"}&quot; shows as something like &quot;Best {b.category === "Sweet Shop" ? "sweet shop" : b.category.toLowerCase()} in {b.city || "Karnal"}&quot;. A
             sentence is left out if its value is empty. Each suggestion is shown until a customer posts it, then never again. Once you save, AI only adds
             more when fewer than 6 are left.
           </p>

@@ -12,7 +12,8 @@ export const maxDuration = 60;
 
 export async function POST(req: Request) {
   // Basic per-IP limit so a public QR page can't be used to burn AI credits.
-  if (overLimit("suggest", clientIp(req), 20, 10 * 60 * 1000)) {
+  // The team trying out a client's reviews in the admin is not limited.
+  if (!(await isAdmin()) && overLimit("suggest", clientIp(req), 20, 10 * 60 * 1000)) {
     return NextResponse.json({ error: "Too many requests. Please try again in a few minutes." }, { status: 429 });
   }
 

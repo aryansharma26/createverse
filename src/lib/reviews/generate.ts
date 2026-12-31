@@ -145,6 +145,8 @@ const STIFF = /\d|\b(reports?|metrics|onboarding|paperwork|invoice|KPIs?)\b|\b(a
 // Low ratings must not read as praise: drafts with these words are thrown away for 1 and 2 stars.
 const PRAISE = /\b(excellent|amazing|awesome|outstanding|fantastic|wonderful|superb|perfect|great|best|loved|lovely|highly recommend|recommend|top class|will (definitely )?(come|visit) again|badhiya|shandaar|lajawab|zabardast|kamaal)\b|बहुत अच्छ|बढ़िया|शानदार|लाजवाब|बेहतरीन|ज़बरदस्त|ਬਹੁਤ ਵਧੀਆ|ਸ਼ਾਨਦਾਰ/i;
 
+const BEST_BAN = '- "Best", "number one", "No. 1" or "best ___ in <city>" claims: real customers rarely write them, and Google removes reviews that repeat them.';
+
 const SYSTEM = `You write Google review drafts for customers of a business in India: a local shop or clinic, or a service people use online. A real customer picks one, may edit it, and posts it under their own name, so every draft must sound like that customer wrote it on their phone.
 
 How real reviews sound:
@@ -164,7 +166,7 @@ Never:
 - Made-up specific incidents (a late meeting, spelling mistakes, a missed Friday deadline, a named staff member). Low ratings complain about general things: slow replies, expectations not met, results not coming, service needs to improve.
 - Office or marketing words: reporting, transparency, deliverables, dashboard, strategy execution, top class, exceptional, seamless, impeccable, commendable, "I am impressed", "wonderful experience".
 - Awards, guarantees, or mentioning AI, stars, ratings, or that this is a draft.
-- "Best", "number one", "No. 1" or "best ___ in <city>" claims: real customers rarely write them, and Google removes reviews that repeat them.
+${BEST_BAN}
 
 Match the star rating exactly. A low rating must clearly read as a complaint, politely.
 
@@ -187,7 +189,9 @@ function fingerprint(b: WithCategory) {
   // ("v10": the team's brief and per-pick notes, all-India clients; "v11": drafts keep the chosen
   // language even when those notes are in English).
   const notes = JSON.stringify(Object.entries(b.serviceNotes ?? {}).sort());
-  return createHash("sha1").update(["v12", b.name, b.category, b.highlights, b.keyword, b.city, b.catHint, b.reviewBrief ?? "", notes, b.pickQuestion ?? ""].join("|")).digest("hex").slice(0, 16);
+  // Added only when set, so clients without them keep the suggestions they already have.
+  const extras = b.bestLine || b.ownerName ? [String(Boolean(b.bestLine)), b.ownerName ?? ""] : [];
+  return createHash("sha1").update(["v12", b.name, b.category, b.highlights, b.keyword, b.city, b.catHint, b.reviewBrief ?? "", notes, b.pickQuestion ?? "", ...extras].join("|")).digest("hex").slice(0, 16);
 }
 
 /**
@@ -198,6 +202,7 @@ function fingerprint(b: WithCategory) {
  */
 function seoLine(b: WithCategory, rating: number, service = ""): string | null {
   if (rating < 4) return null;
+  if (b.bestLine) return bestLineRule(b, service);
   // A pick with its own note is who the customer is ("Property broker"), not a service to search
   // for: the search wording then uses what the business is, like the general drafts.
   if (service && noteFor(b, service)) service = "";
@@ -225,6 +230,78 @@ function seoLine(b: WithCategory, rating: number, service = ""): string | null {
       ? `Vary it, e.g. "if you're looking for a good ${k} in ${where}, go here", "a good ${k} in ${where}". Never "best ${k} in ${where}", "one of the best" or "number one": the same "best X in city" line on many reviews looks planted to Google and gets them removed. No made-up landmarks or areas.`
       : `Vary it, e.g. "a good ${k}", "if you need a ${k}, go here". Never "best" or "number one".`,
   ].join("\n");
+}
+
+/** The client asked for "best ... in <city>" in every happy review: said in a different way each time. */
+function bestLineRule(b: WithCategory, service: string): string {
+  const where = whereOf(b);
+  const kws = keywordList(b.keyword);
+  const k = kws[0] ?? "place";
+  const at = where ? ` in ${where}` : "";
+  return [
+    `"Best" wording: EVERY draft has one sentence calling this the best${where ? ` in ${where}, with the city's name in that same sentence` : ""}. Use one of these for what it is, a different one across drafts: ${kws.join(" / ") || "place"}.${service ? ` It can also be about what they came for ("${service}").` : ""}`,
+    `Say it differently in every draft and put it in a different place (start, middle or end), e.g. "easily the best ${k}${at}", "for me this is the best ${k}${at}", "best ${k}${at}, no doubt", "if you want the best ${k}${at}, come here". Never repeat the same sentence.`,
+  ].join("\n");
+}
+
+/** The owner's name goes in a few happy reviews only; a complaint never names a person. */
+function ownerRule(b: WithCategory, rating: number, count: number): string | null {
+  const name = (b.ownerName ?? "").trim();
+  if (!name || rating < 4) return null;
+  return `The owner is ${name}. In about ${Math.max(1, Math.round(count * OWNER_SHARE))} of the ${count} drafts, name the owner (${name}, or "${name.split(/\s+/)[0]} ji") and say in a natural way that they were polite, friendly or helped with choosing. Don't use "he" or "she" for the owner. The other drafts don't mention the owner.`;
+}
+const OWNER_SHARE = 0.3;
+
+// Added to a draft that came back without the "best" sentence or the owner's name. Only in the
+// languages below: in others the city is written in another script, so the AI's own wording is kept.
+const BEST_LINES: Record<string, string[]> = {
+  English: ["Easily the best {kw}{in}.", "For me this is the best {kw}{in}.", "Best {kw}{in}, no doubt.", "If you want the best {kw}{in}, come here.", "I would call it the best {kw}{in}."],
+  Hinglish: ["Mere hisaab se {city} ka best {kw} yahi hai.", "{city} mein best {kw} chahiye toh yahin aao.", "Sach mein {city} ka best {kw}.", "{city} mein isse best {kw} nahi mila."],
+};
+const OWNER_LINES: Record<string, string[]> = {
+  English: ["The owner, {name}, is very polite.", "{name}, the owner, is really polite and helpful.", "The owner {name} spoke very nicely and helped a lot."],
+  Hinglish: ["Owner {name} ji bahut polite hain.", "Owner {name} ji ne bahut acche se baat ki aur help ki.", "{name} ji ka behaviour bahut accha hai."],
+};
+
+/** Makes sure every 4 and 5 star draft has what the client asked for, whoever wrote it (AI or backup). */
+export function withClientLines(b: WithCategory, rating: number, language: string, reviews: string[]): string[] {
+  if (rating < 4) return reviews;
+  let out = reviews;
+  const add = (r: string, line: string) => `${r.trim().replace(/([^.!?।])$/, "$1.")} ${line}`;
+  const start = Math.floor(Math.random() * 20);
+  const best = BEST_LINES[language];
+  if (b.bestLine && best) {
+    const where = whereOf(b);
+    const kws = keywordList(b.keyword);
+    const lines = where ? best : BEST_LINES.English.filter(() => language === "English");
+    const says = (r: string) => r.split(/[.!?]+/).some((s) => /\bbest\b/i.test(s) && s.toLowerCase().includes(where.toLowerCase()));
+    if (lines.length) {
+      out = out.map((r, i) => {
+        if (says(r)) return r;
+        const kw = kws.length ? kws[(start + i) % kws.length] : language === "English" ? "place" : "jagah";
+        return add(r, lines[(start + i) % lines.length].replace("{in}", where ? ` in ${where}` : "").replace("{city}", where).replace("{kw}", kw));
+      });
+    }
+  }
+  const owner = (b.ownerName ?? "").trim();
+  const lines = OWNER_LINES[language];
+  if (owner && lines) {
+    const first = owner.split(/\s+/)[0].toLowerCase();
+    // The business can carry the owner's name ("Kalyan's Decor"), so look for the owner's first name.
+    const named = (r: string) => r.toLowerCase().includes(first);
+    let missing = Math.round(out.length * OWNER_SHARE) - out.filter(named).length;
+    out = out.map((r, i) => (missing > 0 && !named(r) ? (missing--, add(r, lines[(start + i) % lines.length].replace("{name}", owner))) : r));
+  }
+  return out;
+}
+
+/** The writing rules, eased for a client who asked for the "best" line or the owner's name. */
+function systemFor(b: WithCategory, rating: number): string {
+  if (rating < 4) return SYSTEM;
+  let s = SYSTEM;
+  if (b.bestLine) s = s.replace(BEST_BAN, '- "Number one" or "No. 1" claims.');
+  if (b.ownerName) s = s.replace("a named staff member)", "a named staff member; the owner named in the request is fine)");
+  return s;
 }
 
 /** The city the drafts name: an all-India client's drafts carry the {city} slot instead. */
@@ -286,6 +363,7 @@ async function writeDrafts(
     ...briefLines(b, rating, service),
     `Language: ${languageNote(language)}`,
     seoLine(b, rating, service),
+    ownerRule(b, rating, count),
     "",
     `Star rating: ${rating} of 5 stars.`,
     `Tone: ${TONE[rating]}`,
@@ -308,7 +386,7 @@ async function writeDrafts(
   // the backup reviews, well before the hosting cuts the request off (which shows "failed").
   const deadline = Date.now() + AI_BUDGET_MS;
   for (let attempt = 0; attempt < 2 && good.length < Math.min(SHOWN, count) && deadline - Date.now() > 5_000; attempt++) {
-    const ai = await askJson(SYSTEM, prompt, (v) => {
+    const ai = await askJson(systemFor(b, rating), prompt, (v) => {
       const list = (v as { reviews?: unknown })?.reviews;
       if (!Array.isArray(list)) return null;
       return list.filter((r): r is string => typeof r === "string").map((r) => r.trim()).filter((r) => r.length > 10 && r.length < 500);
@@ -317,7 +395,7 @@ async function writeDrafts(
     provider = ai.provider;
     for (const r of ai.value) if (keep(r) && !good.some((g) => textHash(g) === textHash(r))) good.push(r);
   }
-  if (good.length >= Math.min(SHOWN, count)) return { reviews: good.slice(0, count), source: provider };
+  if (good.length >= Math.min(SHOWN, count)) return { reviews: withClientLines(b, rating, language, good.slice(0, count)), source: provider };
 
   // No AI: the hand-written library (English), topped up with phrase-bank templates.
   const out: string[] = [];
@@ -347,7 +425,7 @@ async function writeDrafts(
     const t = templateReviews({ ...bb, language }, rating, count * 2);
     add(opener && language === "English" ? t.map((r) => `${serviceOpener(service, rating, bb.city)} ${r}`) : t);
   }
-  return { reviews: out, source: fromLibrary >= out.length / 2 && fromLibrary > 0 ? "Library" : "Templates" };
+  return { reviews: withClientLines(b, rating, language, out), source: fromLibrary >= out.length / 2 && fromLibrary > 0 ? "Library" : "Templates" };
 }
 
 /** First sentence of a backup review when the customer picked a service. */
@@ -521,15 +599,6 @@ export async function regenerateAll(raw: ReviewBusiness): Promise<Record<number,
     await savePool(saved, { businessId: b.id, rating: r, language: lang, fingerprint: fingerprint(b), source, reviews, used, manual: false });
     out[r] = source;
   }
-  return out;
-}
-
-/** Where each business's saved reviews came from, for the admin panel. */
-export async function poolSources(): Promise<Record<string, string[]>> {
-  // Only two small fields: the pools' review texts are not needed here.
-  const rows = await db.listFields("suggestions", ["businessId", "source"]);
-  const out: Record<string, string[]> = {};
-  for (const p of rows) (out[p.businessId] ??= []).push(p.source);
   return out;
 }
 

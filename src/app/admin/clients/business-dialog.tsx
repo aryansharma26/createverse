@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { Plus, X } from "lucide-react";
 import { CARD, FIELD, LABEL, PRIMARY } from "@/lib/reviews/look";
 import { ALL_INDIA, DEFAULT_PICK_QUESTION, MAX_LANGUAGES, REVIEW_LANGUAGES, googleReviewUrl, isAllIndia, hasReviewQr, slugify, type Plan, type ReviewBusiness, type Service } from "@/lib/reviews/types";
 import { Dialog, DialogButtons, Problem, useAction } from "../ui";
@@ -17,6 +18,8 @@ export type BusinessForm = {
   pickQuestion: string;
   serviceNotes: Record<string, string>;
   reviewBrief: string;
+  bestLine: boolean;
+  ownerName: string;
   languages: string[];
   placeId: string;
   reviewUrl: string;
@@ -26,9 +29,16 @@ export type BusinessForm = {
   planId: string;
 };
 
-const BRIEF_EXAMPLE =
-  "Reviews from people who listed or found a property on the site: easy to list, genuine calls, no fake leads, quick replies from the team.";
-const CHOICES_EXAMPLE = "Property broker, Buyer, Owner";
+/**
+ * Which fields the form shows: everything needed to add a client, the business's own details
+ * (Details tab), or what the reviews say (Review QR tab). A part saves only its own fields.
+ */
+type Part = "new" | "business" | "reviews";
+const PART_FIELDS: Record<Exclude<Part, "new">, (keyof BusinessForm)[]> = {
+  business: ["name", "category", "city", "tagline", "contactName", "phone", "email"],
+  reviews: ["services", "serviceNotes", "pickQuestion", "bestLine", "ownerName", "reviewBrief", "languages", "placeId", "reviewUrl"],
+};
+const MAX_BUTTONS = 20;
 
 const testUrl = (f: { placeId: string; reviewUrl: string }) => googleReviewUrl(f);
 
@@ -43,6 +53,8 @@ export const formFrom = (b: Partial<ReviewBusiness>): BusinessForm => ({
   pickQuestion: b.pickQuestion ?? "",
   serviceNotes: b.serviceNotes ?? {},
   reviewBrief: b.reviewBrief ?? "",
+  bestLine: b.bestLine ?? false,
+  ownerName: b.ownerName ?? "",
   languages: b.languages?.length ? b.languages : ["English"],
   placeId: b.placeId ?? "",
   reviewUrl: b.reviewUrl ?? "",
@@ -60,10 +72,10 @@ export default function BusinessDialog({
   url,
   method,
   submitLabel,
-  slugLocked,
   note,
   initialLink,
   inline,
+  part = "new",
   onClose,
 }: {
   title: string;
@@ -72,21 +84,23 @@ export default function BusinessDialog({
   url: string;
   method: "POST" | "PATCH";
   submitLabel: string;
-  /** Existing clients: changing the link breaks printed QR codes, so warn. */
-  slugLocked?: string;
   note?: React.ReactNode;
   /** A Google link from a sign-up form, read automatically when the dialog opens */
   initialLink?: string;
   /** Laid on a page (the client's Details tab) instead of in a popup. Saving keeps the form open. */
   inline?: boolean;
+  part?: Part;
   onClose: () => void;
 }) {
   const [f, setF] = useState(initial);
-  const [slugTouched, setSlugTouched] = useState(Boolean(slugLocked));
+  const [slugTouched, setSlugTouched] = useState(false);
   const { run, busy, error } = useAction();
   const [saved, setSaved] = useState(false);
   const qrEnabled = hasReviewQr(f);
-  const editing = method === "PATCH";
+  // The review buttons, one row each: its name and what a customer who taps it would say.
+  const [rows, setRows] = useState(() =>
+    initial.services.split(",").map((x) => x.trim()).filter(Boolean).map((name) => ({ name, note: initial.serviceNotes[name] ?? "" })),
+  );
 
   const [glink, setGlink] = useState(
     initialLink || initial.reviewUrl || (initial.placeId ? `https://search.google.com/local/writereview?placeid=${initial.placeId}` : ""),
@@ -152,7 +166,7 @@ export default function BusinessDialog({
     setOtherLang("");
   }
 
-  const set = (k: Exclude<keyof BusinessForm, "languages" | "sold" | "planId" | "serviceNotes">) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
+  const set = (k: Exclude<keyof BusinessForm, "languages" | "sold" | "planId" | "serviceNotes" | "bestLine">) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) => {
     const v = e.target.value;
     setF((p) => ({ ...p, [k]: v, ...(k === "name" && !slugTouched ? { slug: slugify(v) } : {}) }));
   };
@@ -162,13 +176,15 @@ export default function BusinessDialog({
     // A link pasted or changed just before pressing Save is read first, so the new listing is
     // what gets saved (not the old Place ID still in the form).
     let link: Found | null = null;
-    if (qrEnabled && glink.trim() && glink.trim() !== checkedLink) {
+    if (qrEnabled && part !== "business" && glink.trim() && glink.trim() !== checkedLink) {
       link = await checkLink(glink);
       if (!link) return;
     }
-    // Service and plan change only in their own dialog, so editing details never moves a client to another plan.
-    const details = Object.fromEntries(Object.entries(f).filter(([k]) => k !== "sold" && k !== "planId"));
-    const payload = editing ? details : { ...f, ...(!qrEnabled ? { slug: "" } : {}) };
+    const clean = rows.map((x) => ({ name: x.name.trim().replace(/\s+/g, " "), note: x.note.trim() })).filter((x) => x.name);
+    const form: BusinessForm = { ...f, services: clean.map((x) => x.name).join(", "), serviceNotes: Object.fromEntries(clean.filter((x) => x.note).map((x) => [x.name, x.note])) };
+    // Editing sends only this screen's fields. The QR link is never one of them, so a printed code can't change here.
+    const keys = part === "new" ? null : [...PART_FIELDS[part], ...(part === "business" && !qrEnabled ? (["languages"] as const) : [])];
+    const payload = keys ? Object.fromEntries(keys.map((k) => [k, form[k]])) : { ...form, ...(!qrEnabled ? { slug: "" } : {}) };
     setSaved(false);
     if (await run(url, method, { ...payload, ...(link ?? {}) })) {
       setSaved(true);
@@ -178,99 +194,21 @@ export default function BusinessDialog({
 
   const hint = "mt-1 text-xs text-slate-500";
   const allIndia = isAllIndia(f.city);
-  // The picks as the server saves them (trimmed, single spaces, no repeats), each with its own note.
-  const picks = [...new Set(f.services.split(",").map((x) => x.trim().replace(/\s+/g, " ")).filter(Boolean))].slice(0, 20);
-  // Tab in an empty box puts its example in (a second Tab moves on as usual).
-  const tabFill = (example: string, apply: (v: string) => void) => (e: React.KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    if (e.key === "Tab" && !e.shiftKey && !e.currentTarget.value.trim()) {
-      e.preventDefault();
-      apply(example);
-    }
+  const setRow = (i: number, v: Partial<{ name: string; note: string }>) => setRows((p) => p.map((x, n) => (n === i ? { ...x, ...v } : x)));
+  // Removing or adding a row is not an input change, so the form's "Saved." note is cleared here.
+  const editRows = (fn: (p: typeof rows) => typeof rows) => {
+    setSaved(false);
+    setRows(fn);
   };
-  const put = (k: "reviewBrief" | "services" | "pickQuestion") => (v: string) => setF((p) => ({ ...p, [k]: v }));
-  const setNote = (pick: string, v: string) => setF((p) => ({ ...p, serviceNotes: { ...p.serviceNotes, [pick]: v } }));
+  const named = rows.map((x) => x.name.trim()).filter(Boolean);
+  const place = allIndia ? "their city" : f.city.trim();
+  const what = f.category && f.category !== "Other" ? f.category.toLowerCase() : "shop";
   const group = "rounded-2xl bg-white/70 p-4 ring-1 ring-[#102A43]/[0.06] sm:col-span-2";
   const groupTitle = "text-sm font-semibold text-[#102A43]";
 
-  const fields = (
-    <>
-      {note}
-      <div className="grid gap-4 sm:grid-cols-2">
+  const languages = (
         <div className="sm:col-span-2">
-          <label className={LABEL} htmlFor="b-name">Business name</label>
-          <input id="b-name" required autoFocus={!inline} value={f.name} onChange={set("name")} className={FIELD} placeholder="Sharma Sweets" />
-        </div>
-        {!editing && <div className={group}>
-          <ServicePlanPicker sold={f.sold} planId={f.planId} plans={plans} onChange={(v) => setF((p) => ({ ...p, ...v }))} />
-          {qrEnabled && <p className={hint}>The QR goes live once you record a payment.</p>}
-        </div>}
-        <div>
-          <label className={LABEL} htmlFor="b-cat">Type of business</label>
-          <input id="b-cat" list="b-cat-list" required={!editing} maxLength={60} autoComplete="off" value={f.category === "Other" ? "" : f.category} onChange={set("category")} className={FIELD} placeholder="e.g. car dealer, bakery, clinic" />
-          <datalist id="b-cat-list">{categories.map((c) => <option key={c} value={c} />)}</datalist>
-          <p className={hint}>Type it in plain words. Reviews, replies and posts are written for this kind of business.</p>
-        </div>
-        {qrEnabled && <div>
-          <label className={LABEL} htmlFor="b-slug">QR link</label>
-          <div className="flex min-h-10 items-center rounded-lg border border-slate-300 bg-white text-[14px] focus-within:border-accent focus-within:ring-2 focus-within:ring-sky-100">
-            <span className="pl-3 text-slate-400">/r/</span>
-            <input
-              id="b-slug"
-              value={f.slug}
-              onChange={(e) => {
-                setSlugTouched(true);
-                setF((p) => ({ ...p, slug: slugify(e.target.value) }));
-              }}
-              className="w-full rounded-lg bg-transparent px-1 py-2 outline-none"
-            />
-          </div>
-          {slugLocked && !slugLocked.startsWith("client-") && f.slug !== slugLocked && <p className="mt-1 text-xs font-medium text-amber-700">Printed QR codes keep working: the old link forwards to the new one.</p>}
-        </div>}
-
-        <div className={group}>
-          <p className={groupTitle}>Contact</p>
-          <div className="mt-3 grid gap-4 sm:grid-cols-3">
-            <div>
-              <label className={LABEL} htmlFor="b-cn">Name</label>
-              <input id="b-cn" value={f.contactName} onChange={set("contactName")} className={FIELD} />
-            </div>
-            <div>
-              <label className={LABEL} htmlFor="b-ph">Phone / WhatsApp</label>
-              <input id="b-ph" type="tel" value={f.phone} onChange={set("phone")} className={FIELD} />
-            </div>
-            <div>
-              <label className={LABEL} htmlFor="b-em">Email</label>
-              <input id="b-em" type="email" value={f.email} onChange={set("email")} className={FIELD} />
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <label className={LABEL} htmlFor="b-city">City</label>
-          {allIndia ? (
-            <p id="b-city" className="flex min-h-10 items-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-[14px] text-slate-500">
-              Each customer types their own city
-            </p>
-          ) : (
-            <input id="b-city" value={f.city} onChange={set("city")} className={FIELD} placeholder="Karnal" />
-          )}
-          <label className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-700">
-            <input
-              type="checkbox"
-              checked={allIndia}
-              onChange={(e) => setF((p) => ({ ...p, city: e.target.checked ? ALL_INDIA : "" }))}
-              className="h-4 w-4 accent-[#0b6fa4]"
-            />
-            No fixed city: ask each customer (all-India business)
-          </label>
-          <p className={hint}>
-            {allIndia
-              ? "You type nothing here. After rating, the review page asks the customer \"Which city are you from?\" (with city names suggested as they type), and their reviews name that city: \"best property site in Kurukshetra\". Skipped: \"in India\"."
-              : "Reviews name this city (\"best sweet shop in Karnal\"). Leave empty for no place at all."}
-          </p>
-        </div>
-        <div className="sm:col-span-2">
-          <span className={LABEL}>{qrEnabled ? "Review languages" : "Default AI reply language"}</span>
+          {!qrEnabled && <span className={LABEL}>Default AI reply language</span>}
           <div className="flex flex-wrap gap-1.5">
             {[...new Set([...f.languages, ...REVIEW_LANGUAGES])].map((l) => {
               const on = f.languages.includes(l);
@@ -305,108 +243,13 @@ export default function BusinessDialog({
             </button>
           </div>
           <p className={hint}>
-            {qrEnabled
-              ? `Customers choose from these on the review page. The first one you pick is the main language. Up to ${MAX_LANGUAGES}.`
-              : "AI uses the main language for star-only reviews."}
+            {qrEnabled ? `The customer chooses one on the review page. Up to ${MAX_LANGUAGES}.` : "AI uses the main language for star-only reviews."}
           </p>
         </div>
-        {qrEnabled && <>
-        <div className="sm:col-span-2">
-          <label className={LABEL} htmlFor="b-tag">Line under the name (poster and review page)</label>
-          <input id="b-tag" value={f.tagline} onChange={set("tagline")} className={FIELD} placeholder="Optional. Leave empty to show nothing" maxLength={60} />
-          <p className={hint}>For example &quot;Unisex Gym, Sector 12&quot; or &quot;Sweets &amp; Namkeen since 1985&quot;. Leave it empty and nothing shows.</p>
-        </div>
-        <div className={group}>
-          <p className={groupTitle}>What the reviews say</p>
-          <label className={`${LABEL} mt-3`} htmlFor="b-brief">What should the reviews say? (optional)</label>
-          <textarea
-            id="b-brief"
-            rows={3}
-            maxLength={800}
-            value={f.reviewBrief}
-            onChange={set("reviewBrief")}
-            onKeyDown={tabFill(BRIEF_EXAMPLE, put("reviewBrief"))}
-            className={`${FIELD} resize-y`}
-            placeholder={`${BRIEF_EXAMPLE}  (Tab to use this)`}
-          />
-          <p className={hint}>
-            Press Tab in the empty box to start from the example, then change it. Who writes the reviews and what they talk about, in any language. Every review follows it. Leave empty to use the usual topics for this type of business.
-            Low star reviews only take who the reviewer is from here, never the praise.
-          </p>
-
-          <label className={`${LABEL} mt-4`} htmlFor="b-svc">Buttons the customer taps after rating (comma separated, optional)</label>
-          <textarea
-            id="b-svc"
-            rows={2}
-            value={f.services}
-            onChange={set("services")}
-            onKeyDown={tabFill(CHOICES_EXAMPLE, put("services"))}
-            className={`${FIELD} resize-none`}
-            placeholder={`${CHOICES_EXAMPLE}  (Tab to use this)  ·  or  New car, Used car, Car loan`}
-          />
-          <p className={hint}>
-            Each one becomes a button on the review page. The customer taps one, and their reviews are about that. Leave empty to use the saved list for this type of business, if Categories has one. Up to 20.
-          </p>
-
-          {picks.length > 0 && <>
-            <label className={`${LABEL} mt-4`} htmlFor="b-ask">Heading above those buttons</label>
-            <input
-              id="b-ask"
-              value={f.pickQuestion}
-              onChange={set("pickQuestion")}
-              onKeyDown={tabFill("You are a…", put("pickQuestion"))}
-              maxLength={80}
-              className={FIELD}
-              placeholder={`${DEFAULT_PICK_QUESTION}  (or Tab for "You are a…")`}
-            />
-            <p className={hint}>Empty shows &quot;{DEFAULT_PICK_QUESTION}&quot;. When the buttons are kinds of people (broker, owner), use &quot;You are a…&quot;.</p>
-
-            {/* What the customer sees, so the heading and buttons make sense together. */}
-            <div className="mt-3 rounded-2xl bg-slate-50 p-3 ring-1 ring-slate-200" aria-label="Preview of the review page">
-              <p className="text-[11px] font-medium uppercase tracking-wide text-slate-400">On the review page</p>
-              <p className="mt-1 text-[15px] font-semibold text-slate-900">{f.pickQuestion.trim() || DEFAULT_PICK_QUESTION}</p>
-              <div className="mt-2 flex flex-wrap gap-1.5">
-                {picks.map((p) => <span key={p} className="rounded-full bg-white px-3 py-1.5 text-[13px] font-medium text-slate-700 ring-1 ring-slate-200">{p}</span>)}
-                <span className="rounded-full px-3 py-1.5 text-[13px] text-slate-500 ring-1 ring-slate-200">Something else</span>
-              </div>
-            </div>
-
-            <p className={`${LABEL} mt-4`}>Review for each button (optional)</p>
-            <div className="grid gap-2">
-              {picks.map((p) => (
-                <div key={p} className="grid gap-1 sm:grid-cols-[9rem_1fr] sm:items-center sm:gap-3">
-                  <label htmlFor={`b-note-${p}`} className="truncate text-sm font-medium text-slate-700" title={p}>{p}</label>
-                  <input
-                    id={`b-note-${p}`}
-                    value={f.serviceNotes[p] ?? ""}
-                    onChange={(e) => setNote(p, e.target.value)}
-                    maxLength={400}
-                    className={FIELD}
-                    placeholder={f.reviewBrief.trim() ? "Empty: uses \"What should the reviews say?\"" : `Empty: "best ${p.toLowerCase()} in ${allIndia ? "your city" : f.city || "Karnal"}"`}
-                  />
-                </div>
-              ))}
-            </div>
-            {(() => {
-              // A button with no line is guessed from its name alone ("Property broker" read as
-              // someone who used a broker), so say which ones still need one.
-              const missing = picks.filter((p) => !(f.serviceNotes[p] ?? "").trim());
-              return missing.length > 0 ? (
-                <p className="mt-2 text-xs font-medium text-amber-700">
-                  {missing.join(", ")} {missing.length === 1 ? "has" : "have"} no line yet: {missing.length === 1 ? "its" : "their"} reviews are guessed from the button&apos;s name alone, and can come out from the wrong side.
-                </p>
-              ) : null;
-            })()}
-            <p className={hint}>
-              What a customer who taps that button would say, e.g. for Property broker: &quot;Listed my properties, got genuine leads, my profit went up&quot;.
-              Their reviews follow this line; the box above only fills in what fits them, so a broker&apos;s and a buyer&apos;s reviews never mix.
-            </p>
-          </>}
-        </div>
-
-        <div className={group}>
-          <p className={groupTitle}>Google listing</p>
-          <label className={`${LABEL} mt-3`} htmlFor="b-glink">Google Maps link of the business</label>
+  );
+  const google = (
+    <>
+          <label className={LABEL} htmlFor="b-glink">Google Maps link of the business</label>
           <input
             id="b-glink"
             value={glink}
@@ -429,9 +272,146 @@ export default function BusinessDialog({
               </a>
             </p>
           )}
+    </>
+  );
+
+  const businessFields = (
+      <div className="grid gap-4 sm:grid-cols-2">
+        <div className="sm:col-span-2">
+          <label className={LABEL} htmlFor="b-name">Business name</label>
+          <input id="b-name" required autoFocus={!inline} value={f.name} onChange={set("name")} className={FIELD} placeholder="Sharma Sweets" />
         </div>
+        {part === "new" && <div className={group}>
+          <ServicePlanPicker sold={f.sold} planId={f.planId} plans={plans} onChange={(v) => setF((p) => ({ ...p, ...v }))} />
+          {qrEnabled && <p className={hint}>The QR goes live once you record a payment.</p>}
+        </div>}
+        <div>
+          <label className={LABEL} htmlFor="b-cat">Type of business</label>
+          <input id="b-cat" list="b-cat-list" required={part === "new"} maxLength={60} autoComplete="off" value={f.category === "Other" ? "" : f.category} onChange={set("category")} className={FIELD} placeholder="e.g. car dealer, bakery, clinic" />
+          <datalist id="b-cat-list">{categories.map((c) => <option key={c} value={c} />)}</datalist>
+          <p className={hint}>Pick from the list or type it in plain words.</p>
+        </div>
+        <div>
+          <label className={LABEL} htmlFor="b-city">City</label>
+          {allIndia ? (
+            <p id="b-city" className="flex min-h-10 items-center rounded-lg border border-dashed border-slate-300 bg-slate-50 px-3 text-[14px] text-slate-500">
+              Each customer types their own city
+            </p>
+          ) : (
+            <input id="b-city" value={f.city} onChange={set("city")} className={FIELD} placeholder="Karnal" />
+          )}
+          <label className="mt-2 flex items-center gap-2 text-xs font-medium text-slate-700">
+            <input
+              type="checkbox"
+              checked={allIndia}
+              onChange={(e) => setF((p) => ({ ...p, city: e.target.checked ? ALL_INDIA : "" }))}
+              className="h-4 w-4 accent-[#0b6fa4]"
+            />
+            Works all over India: ask each customer their city
+          </label>
+        </div>
+        {qrEnabled && <div className="sm:col-span-2">
+          <label className={LABEL} htmlFor="b-tag">Line under the name (optional)</label>
+          <input id="b-tag" value={f.tagline} onChange={set("tagline")} className={FIELD} placeholder="Sweets & Namkeen since 1985" maxLength={60} />
+          <p className={hint}>Shows on the poster and the review page.</p>
+        </div>}
+        <div className={group}>
+          <p className={groupTitle}>Contact</p>
+          <div className="mt-3 grid gap-4 sm:grid-cols-3">
+            <div>
+              <label className={LABEL} htmlFor="b-cn">Name</label>
+              <input id="b-cn" value={f.contactName} onChange={set("contactName")} className={FIELD} />
+            </div>
+            <div>
+              <label className={LABEL} htmlFor="b-ph">Phone / WhatsApp</label>
+              <input id="b-ph" type="tel" value={f.phone} onChange={set("phone")} className={FIELD} />
+            </div>
+            <div>
+              <label className={LABEL} htmlFor="b-em">Email</label>
+              <input id="b-em" type="email" value={f.email} onChange={set("email")} className={FIELD} />
+            </div>
+          </div>
+        </div>
+        {!qrEnabled && languages}
+        {part === "new" && qrEnabled && <>
+          <div className={group}>
+            <p className={groupTitle}>Google listing</p>
+            <div className="mt-3">{google}</div>
+          </div>
+          <div className="sm:col-span-2">
+            <label className={LABEL} htmlFor="b-slug">QR link</label>
+            <div className="flex min-h-10 items-center rounded-lg border border-slate-300 bg-white text-[14px] focus-within:border-accent focus-within:ring-2 focus-within:ring-sky-100">
+              <span className="pl-3 text-slate-400">/r/</span>
+              <input
+                id="b-slug"
+                value={f.slug}
+                onChange={(e) => {
+                  setSlugTouched(true);
+                  setF((p) => ({ ...p, slug: slugify(e.target.value) }));
+                }}
+                className="w-full rounded-lg bg-transparent px-1 py-2 outline-none"
+              />
+            </div>
+            <p className={hint}>Fixed once the client is created, so the printed QR never changes. What the reviews say is set next, in the client&apos;s Review QR tab.</p>
+          </div>
         </>}
       </div>
+  );
+
+  const reviewFields = (
+    <ol className="divide-y divide-[#102A43]/[0.06]">
+      <Step n={1} title="What did the customer come for?" sub="Each one is a button after the stars. The review is then about that.">
+        {rows.length === 0 && <p className="mb-3 rounded-xl bg-[#F3F6FA] px-3.5 py-3 text-[13px] text-slate-600">No buttons of its own, so the list saved for “{f.category}” in Business types is used, if it has one.</p>}
+        {rows.length > 0 && <div className="mb-1.5 hidden gap-2 text-xs font-medium text-slate-500 sm:grid sm:grid-cols-[11rem_1fr_2.25rem]"><span>Button</span><span>What this customer would say (optional)</span></div>}
+        <ul className="grid gap-2">
+          {rows.map((row, i) => (
+            <li key={i} className="grid grid-cols-[1fr_2.25rem] gap-2 sm:grid-cols-[11rem_1fr_2.25rem]">
+              <input value={row.name} onChange={(e) => setRow(i, { name: e.target.value.replace(/,/g, "") })} aria-label={`Button ${i + 1}`} maxLength={40} className={`${FIELD} font-medium`} placeholder="Wall Clocks" />
+              <button type="button" onClick={() => editRows((p) => p.filter((_, n) => n !== i))} aria-label={`Remove ${row.name || "button"}`} title="Remove" className="flex h-11 items-center justify-center rounded-lg text-slate-400 hover:bg-rose-50 hover:text-rose-700 sm:order-last"><X size={16} /></button>
+              <input value={row.note} onChange={(e) => setRow(i, { note: e.target.value })} aria-label={`What a customer of ${row.name || "this button"} would say`} maxLength={400} className={`${FIELD} col-span-2 sm:col-span-1`} placeholder="Good designs, nice quality, looks lovely on the wall" />
+            </li>
+          ))}
+        </ul>
+        <button type="button" disabled={rows.length >= MAX_BUTTONS} onClick={() => editRows((p) => [...p, { name: "", note: "" }])} className="mt-2 inline-flex h-9 items-center gap-1.5 rounded-lg px-2.5 text-sm font-semibold text-accent-dim hover:bg-sky-50 disabled:opacity-50"><Plus size={15} /> Add a button</button>
+        {named.length > 0 && <div className="mt-3 sm:max-w-sm">
+          <label className={LABEL} htmlFor="b-ask">Question above the buttons</label>
+          <input id="b-ask" value={f.pickQuestion} onChange={set("pickQuestion")} maxLength={80} className={FIELD} placeholder={DEFAULT_PICK_QUESTION} />
+        </div>}
+      </Step>
+
+      <Step n={2} title="What should 4 and 5 star reviews mention?" sub="Reviews of 1 to 3 stars never use these.">
+        <label className={`flex cursor-pointer items-start gap-3 rounded-xl p-3.5 ring-1 ${f.bestLine ? "bg-sky-50 ring-accent/40" : "bg-white ring-[#102A43]/10"}`}>
+          <input type="checkbox" checked={f.bestLine} onChange={(e) => setF((p) => ({ ...p, bestLine: e.target.checked }))} className="mt-0.5 size-4 accent-[#0284C7]" />
+          <span>
+            <span className="block text-sm font-semibold text-[#102A43]">Say “best {what}{place ? ` in ${place}` : ""}” in every review</span>
+            <span className="mt-0.5 block text-[13px] text-slate-500">Worded differently each time. Google can still remove reviews that look alike.</span>
+          </span>
+        </label>
+        <div className="mt-3 sm:max-w-sm">
+          <label className={LABEL} htmlFor="b-owner">Owner&apos;s name (optional)</label>
+          <input id="b-owner" value={f.ownerName} onChange={set("ownerName")} maxLength={60} className={FIELD} placeholder={f.contactName || "Sahil Kalyan"} />
+          <p className={hint}>About 3 in 10 reviews say the owner was polite and helpful. Empty: never named.</p>
+        </div>
+      </Step>
+
+      <Step n={3} title="Anything else the reviews should talk about?" sub="Optional, in your own words and any language.">
+        <textarea id="b-brief" aria-label="Anything else the reviews should talk about" rows={3} maxLength={800} value={f.reviewBrief} onChange={set("reviewBrief")} className={`${FIELD} resize-y`} placeholder="Big collection, fair prices, staff helped choose within budget" />
+      </Step>
+
+      <Step n={4} title="Which languages?" sub="The first one is what customers see when the page opens.">
+        {languages}
+      </Step>
+
+      <Step n={5} title="Where does the review get posted?">
+        {google}
+      </Step>
+    </ol>
+  );
+
+  const fields = (
+    <>
+      {note}
+      {part === "reviews" ? reviewFields : businessFields}
       <Problem message={error} />
     </>
   );
@@ -439,6 +419,7 @@ export default function BusinessDialog({
   if (inline) {
     return (
       <form onSubmit={save} onChange={() => setSaved(false)} aria-label={title} className={`${CARD} p-5`}>
+        <h2 className="mb-1 text-base font-semibold tracking-tight text-[#102A43]">{title}</h2>
         {fields}
         <div className="mt-5 flex flex-wrap items-center justify-end gap-3 border-t border-[#102A43]/[0.06] pt-4">
           {saved && <p role="status" className="text-sm font-medium text-[#3a6729]">Saved.</p>}
@@ -451,5 +432,19 @@ export default function BusinessDialog({
     <Dialog title={title} onClose={onClose} onSubmit={save} wide footer={<DialogButtons onClose={onClose} busy={busy} label={submitLabel} />}>
       {fields}
     </Dialog>
+  );
+}
+
+/** One numbered question of the review setup. */
+function Step({ n, title, sub, children }: { n: number; title: string; sub?: string; children: React.ReactNode }) {
+  return (
+    <li className="grid gap-x-4 py-5 first:pt-4 last:pb-1 sm:grid-cols-[1.75rem_1fr]">
+      <span aria-hidden className="mb-2 flex size-7 items-center justify-center rounded-full bg-[#102A43] text-xs font-semibold text-white">{n}</span>
+      <div className="min-w-0">
+        <h3 className="text-[15px] font-semibold leading-7 text-[#102A43]">{title}</h3>
+        {sub && <p className="text-[13px] text-slate-500">{sub}</p>}
+        <div className="mt-3">{children}</div>
+      </div>
+    </li>
   );
 }

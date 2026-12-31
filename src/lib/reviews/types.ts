@@ -106,6 +106,10 @@ export interface ReviewBusiness {
    * on the site: genuine leads, sold faster"). Empty = the category's usual topics.
    */
   reviewBrief: string;
+  /** Every 4 and 5 star review says "best <what it is> in <city>". Off unless the client asks for it. */
+  bestLine: boolean;
+  /** The owner's name, mentioned in some 4 and 5 star reviews ("the owner, ..., is very polite"); empty = never */
+  ownerName: string;
   /** Languages customers can pick on the review page; the first is the default. */
   languages: string[];
   /** Google Place ID, used to build the write-review link */

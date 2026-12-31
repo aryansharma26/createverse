@@ -139,8 +139,8 @@ function Editor({ type, usedBy, onDirty, onRename }: { type: LibraryType; usedBy
     >
       <div className="grid gap-4 p-5">
         <p className="text-xs text-slate-500">
-          {usedBy.length ? <>Used by: <span className="font-medium text-slate-700">{usedBy.join(", ")}</span>.</> : "No category uses this type yet."}{" "}
-          {type.key === "general" && "Also the fallback for any category without a type."}
+          {usedBy.length ? <>Used by: <span className="font-medium text-slate-700">{usedBy.join(", ")}</span>.</> : "No business type uses this set yet."}{" "}
+          {type.key === "general" && "Also used by any business type without its own set."}
         </p>
 
         <div className="flex flex-wrap gap-1.5" role="tablist" aria-label="Star rating">
@@ -163,7 +163,7 @@ function Editor({ type, usedBy, onDirty, onRename }: { type: LibraryType; usedBy
           <p className="font-semibold text-[#102A43]">{RATING_NOTE[rating]}</p>
           <p className="mt-1">
             Placeholders: <code className="font-semibold">{"{name}"}</code> business name, <code className="font-semibold">{"{city}"}</code> city,{" "}
-            <code className="font-semibold">{"{kw}"}</code> one of the category&apos;s keywords. A line is
+            <code className="font-semibold">{"{kw}"}</code> one of the business type&apos;s search words. A line is
             skipped for a client who has no value for its placeholder; lines with <code className="font-semibold">{"{thing}"}</code> are never used now. Keep lines to one or two sentences; write at least 6 per rating.
           </p>
         </div>
@@ -251,7 +251,7 @@ function NewTypeDialog({ types, onClose, onCreated }: { types: LibraryType[]; on
             ))}
           </select>
         </div>
-        <p className="text-xs text-slate-500">Then pick this type for a category in Categories.</p>
+        <p className="text-xs text-slate-500">Then pick this type for a kind of business in Business types.</p>
       </div>
       <Problem message={error} />
     </Dialog>

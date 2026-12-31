@@ -29,6 +29,8 @@ const DEFAULTS: Omit<ReviewBusinessInput, "slug" | "name"> = {
   pickQuestion: "",
   serviceNotes: {},
   reviewBrief: "",
+  bestLine: false,
+  ownerName: "",
   languages: ["English"],
   placeId: "",
   reviewUrl: "",

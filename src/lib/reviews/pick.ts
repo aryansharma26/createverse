@@ -27,6 +27,8 @@ export function pickDrafts(pool: string[], count: number, rating: number, city =
   // With a city draft already shown, keep the rest without the city when the pool allows it.
   const rest = cityDraft ? shuffled.filter((r) => r !== cityDraft && !named(r)) : shuffled;
   for (const r of rest) if (out.length < count && !seen.has(opening(r))) take(r);
+  // A client whose every review names the city ("best ... in Karnal") has no drafts without it.
+  for (const r of rest.length ? [] : shuffled) if (out.length < count && !out.includes(r) && !seen.has(opening(r))) take(r);
   for (const r of rest) if (out.length < count && !out.includes(r)) out.push(r);
   for (const r of shuffled) if (out.length < count && !out.includes(r)) out.push(r);
 

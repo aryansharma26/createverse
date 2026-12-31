@@ -18,9 +18,9 @@ const NAV: { heading?: string; items: NavItem[] }[] = [
     ],
   },
   {
-    heading: "Review QR setup",
+    heading: "Shared by all clients",
     items: [
-      { href: "/admin/categories", label: "Categories", icon: Shapes },
+      { href: "/admin/categories", label: "Business types", icon: Shapes },
       { href: "/admin/library", label: "Backup reviews", icon: BookText },
     ],
   },

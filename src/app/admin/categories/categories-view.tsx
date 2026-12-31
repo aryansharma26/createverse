@@ -17,30 +17,30 @@ export default function CategoriesView({ categories, used, types }: { categories
   async function remove(c: Category) {
     const n = used[c.name] ?? 0;
     const warn = n ? ` ${n} client(s) use it; they keep the name but lose its keywords and topics.` : "";
-    if (confirm(`Delete the category "${c.name}"?${warn}`)) await run(`/api/admin/categories/${c.id}`, "DELETE");
+    if (confirm(`Delete the type "${c.name}"?${warn}`)) await run(`/api/admin/categories/${c.id}`, "DELETE");
   }
 
   return (
     <>
       <PageHead
-        title="Categories"
-        sub="Types of business. Each one tells the review writer what customers care about and which keywords to use."
+        title="Business types"
+        sub="Starting settings for each kind of business. Every client of that type uses them unless the client has its own."
         actions={
           <button onClick={() => setEditing("new")} className={PRIMARY}>
-            <Plus size={16} /> Add category
+            <Plus size={16} /> Add type
           </button>
         }
       />
-      <Panel title="All categories" count={categories.length}>
+      <Panel title="All types" count={categories.length}>
         {categories.length === 0 ? (
-          <Empty icon={Shapes} title="No categories" sub="Add the kinds of business you onboard." />
+          <Empty icon={Shapes} title="No types yet" sub="Add the kinds of business you onboard." />
         ) : (
           <div className="overflow-x-auto">
             <table className={TABLE}>
               <thead>
                 <tr>
-                  <th className={TH}>Category</th>
-                  <th className={TH}>Keywords</th>
+                  <th className={TH}>Type</th>
+                  <th className={TH}>Search words</th>
                   <th className={TH}>Backup reviews</th>
                   <th className={`${TH} text-right`}>Clients</th>
                   <th className={TH}><span className="sr-only">Actions</span></th>
@@ -96,10 +96,10 @@ function CategoryDialog({ category, types, onClose }: { category: Category | nul
 
   return (
     <Dialog
-      title={category ? `Edit ${category.name}` : "Add a category"}
+      title={category ? `Edit ${category.name}` : "Add a business type"}
       onClose={onClose}
       onSubmit={save}
-      footer={<DialogButtons onClose={onClose} busy={busy} label={category ? "Save category" : "Add category"} />}
+      footer={<DialogButtons onClose={onClose} busy={busy} label={category ? "Save type" : "Add type"} />}
     >
       <div className="grid gap-4">
         <div>
@@ -108,14 +108,14 @@ function CategoryDialog({ category, types, onClose }: { category: Category | nul
           {category && f.name !== category.name && <p className="mt-1 text-xs font-medium text-amber-700">Clients using the old name keep it; pick the new one in their details.</p>}
         </div>
         <div>
-          <label className={LABEL} htmlFor="c-kw">Keywords (comma separated)</label>
+          <label className={LABEL} htmlFor="c-kw">What it is called, in search words (comma separated)</label>
           <input id="c-kw" value={f.keywords} onChange={(e) => setF({ ...f, keywords: e.target.value })} className={FIELD} placeholder="mobile repair shop, laptop repair, TV repair" />
-          <p className={hint}>Used in reviews like &quot;best mobile repair shop in Karnal&quot; when a client has no keywords of its own.</p>
+          <p className={hint}>Reviews call the business by these, like &quot;mobile repair shop in Karnal&quot;.</p>
         </div>
         <div>
-          <label className={LABEL} htmlFor="c-svc">Services (comma separated)</label>
+          <label className={LABEL} htmlFor="c-svc">Buttons customers pick from (comma separated)</label>
           <textarea id="c-svc" rows={2} value={f.services} onChange={(e) => setF({ ...f, services: e.target.value })} className={`${FIELD} resize-none`} placeholder="SSD upgrade, Screen replacement, Battery replacement" />
-          <p className={hint}>Customers pick one after rating, for clients that have no services of their own.</p>
+          <p className={hint}>Used for clients that have no buttons of their own.</p>
         </div>
         <div>
           <label className={LABEL} htmlFor="c-hint">What customers care about (most important first)</label>

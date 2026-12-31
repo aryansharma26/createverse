@@ -3,7 +3,7 @@ import { listBusinesses } from "@/lib/reviews/store";
 import { listLibraryTypes } from "@/lib/review-library";
 import CategoriesView from "./categories-view";
 
-export const metadata = { title: "Categories" };
+export const metadata = { title: "Business types" };
 
 export default async function CategoriesPage() {
   const [categories, businesses, library] = await Promise.all([listCategories(), listBusinesses(), listLibraryTypes()]);
