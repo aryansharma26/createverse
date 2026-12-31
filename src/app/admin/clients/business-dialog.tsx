@@ -359,7 +359,7 @@ export default function BusinessDialog({
                 className="w-full rounded-lg bg-transparent px-1 py-2 outline-none"
               />
             </div>
-            <p className={hint}>Fixed once the client is created, so the printed QR never changes. What the reviews say is set next, in the client&apos;s Review QR tab.</p>
+            <p className={hint}>Fixed once the client is created. What the reviews say is set next, in the client&apos;s Review QR tab.</p>
           </div>
         </>}
       </div>

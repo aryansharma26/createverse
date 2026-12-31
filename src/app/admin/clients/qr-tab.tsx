@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import QRCode from "qrcode";
-import { Check, Copy, Download, ExternalLink, FileImage, Lock, Pause, Pencil, Play, QrCode, RefreshCw, Shuffle, Star } from "lucide-react";
+import { Check, Copy, Download, ExternalLink, FileImage, Pause, Pencil, Play, QrCode, RefreshCw, Shuffle, Star } from "lucide-react";
 import { CARD, FIELD, PRIMARY } from "@/lib/reviews/look";
 import { DEFAULT_PICK_QUESTION, isAllIndia, subscriptionOf, type Plan, type ReviewBusiness, type ReviewStats } from "@/lib/reviews/types";
 import { Pill, Problem, useAction } from "../ui";
@@ -82,7 +82,6 @@ export default function QrTab({ b, plan, stats: s, services }: { b: ReviewBusine
                 <button type="button" onClick={() => downloadQr(b, link)} className={OUTLINE} disabled={!origin}><Download size={16} /> QR only</button>
                 <a href={`/r/${b.slug}`} target="_blank" rel="noreferrer" className={OUTLINE}><ExternalLink size={16} /> Open page</a>
               </div>
-              <p className="mt-3 flex items-start gap-1.5 text-[13px] font-medium text-[#3a6729]"><Lock size={14} className="mt-0.5 shrink-0" /> This QR never changes. Edit anything below and the printed one keeps working.</p>
             </div>
           </section>
 
